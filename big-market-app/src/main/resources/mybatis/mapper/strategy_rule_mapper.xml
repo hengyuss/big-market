@@ -19,5 +19,11 @@
         from strategy_rule
         where id = #{id}
     </select>
+    <select id="queryByStrategyIdAndRuleModel"  resultMap="dataMap">
+        select *
+        from strategy_rule
+        where strategy_id = #{strategyId}
+        AND rule_model = #{ruleModel}
+    </select>
 
 </mapper>

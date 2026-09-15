@@ -7,4 +7,5 @@ import org.apache.ibatis.annotations.Mapper;
 public interface IStrategyDao {
     StrategyPO queryByPrimaryId(Long id);
 
+    StrategyPO queryByStrategyId(Long strategyId);
 }

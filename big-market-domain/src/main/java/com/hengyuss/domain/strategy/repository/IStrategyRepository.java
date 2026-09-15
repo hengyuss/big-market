@@ -1,9 +1,9 @@
 package com.hengyuss.domain.strategy.repository;
 
 import com.hengyuss.domain.strategy.model.entity.StrategyAwardEntity;
-import org.springframework.stereotype.Repository;
+import com.hengyuss.domain.strategy.model.entity.StrategyEntity;
+import com.hengyuss.domain.strategy.model.entity.StrategyRuleEntity;
 
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
@@ -11,9 +11,15 @@ public interface IStrategyRepository {
 
     List<StrategyAwardEntity> queryStrategyAwardList(Long strategyId);
 
-    void storeStrategyAwardSearchRateTables(Long strategyId, Integer rateRange, Map<Integer, Integer> strategyAwardSearchMap);
+    void storeStrategyAwardSearchRateTables(String key, Integer rateRange, Map<Integer, Integer> strategyAwardSearchMap);
 
     Integer getRateRange(Long strategyId);
 
-    Integer getStrategyAwardAssemble(Long strategyId, int rateRange);
+    Integer getRateRange(String key);
+
+    Integer getStrategyAwardAssemble(String key, int rateRange);
+
+    StrategyEntity queryStrategyEntityByStrategyId(Long strategyId);
+
+    StrategyRuleEntity queryStrategyStrategyRule(Long strategyId, String ruleModel);
 }

@@ -3,6 +3,8 @@ package com.hengyuss.types.common;
 public class Constants {
 
     public final static String SPLIT = ",";
+    public final static String SPACE = " ";
+    public final static String COLON = ":";
 
     public static class RedisKey {
         public static String STRATEGY_AWARD_KEY = "big_market_strategy_award_key_";
