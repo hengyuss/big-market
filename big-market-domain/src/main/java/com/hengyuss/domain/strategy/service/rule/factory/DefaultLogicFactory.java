@@ -17,6 +17,7 @@ public class DefaultLogicFactory {
 
     public Map<String, ILogicFilter<?>> logicFilterMap = new ConcurrentHashMap<>();
 
+
     public DefaultLogicFactory(List<ILogicFilter<?>> logicFilters) {
         logicFilters.forEach(logic -> {
             LogicStrategy strategy = AnnotationUtils.findAnnotation(logic.getClass(), LogicStrategy.class);

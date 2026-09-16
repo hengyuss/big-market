@@ -45,7 +45,7 @@ public abstract class AbstractRaffleStrategy implements IRaffleStrategy {
                 return RaffleAwardEntity.builder()
                         .awardId(ruleActionEntity.getData().getAwardId())
                         .build();
-            } else if (DefaultLogicFactory.LogicModel.RULE_WIGHT.equals(ruleActionEntity.getRuleModel())) {
+            } else if (DefaultLogicFactory.LogicModel.RULE_WIGHT.getCode().equals(ruleActionEntity.getRuleModel())) {
                 RuleActionEntity.RaffleBeforeEntity raffleBeforeEntity = ruleActionEntity.getData();
                 String ruleWeightValueKey = raffleBeforeEntity.getRuleWeightValueKey();
                 Integer awardId = strategyDispatch.getRandomAwardId(strategyId, ruleWeightValueKey);
