@@ -26,4 +26,21 @@
         AND rule_model = #{ruleModel}
     </select>
 
+    <select id="queryStrategyRuleValue" resultType="java.lang.String">
+        select rule_value
+        from strategy_rule
+        where strategy_id = #{strategyId}
+        AND rule_model = #{ruleModel}
+        <if test="awardId != null">
+            AND award_id = #{awardId}
+        </if>
+    </select>
+
+    <select id="queryStrategyStrategyRuleModels" resultType="java.lang.String">
+        select rule_models
+        from strategy_rule
+        where strategy_id = #{strategyId}
+        AND award_id = #{awardId}
+    </select>
+
 </mapper>

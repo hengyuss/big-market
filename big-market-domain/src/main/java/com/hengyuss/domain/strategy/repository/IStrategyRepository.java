@@ -3,6 +3,7 @@ package com.hengyuss.domain.strategy.repository;
 import com.hengyuss.domain.strategy.model.entity.StrategyAwardEntity;
 import com.hengyuss.domain.strategy.model.entity.StrategyEntity;
 import com.hengyuss.domain.strategy.model.entity.StrategyRuleEntity;
+import com.hengyuss.domain.strategy.model.vo.StrategyRuleModelVo;
 
 import java.util.List;
 import java.util.Map;
@@ -22,4 +23,8 @@ public interface IStrategyRepository {
     StrategyEntity queryStrategyEntityByStrategyId(Long strategyId);
 
     StrategyRuleEntity queryStrategyStrategyRule(Long strategyId, String ruleModel);
+
+    String queryStrategyRuleValue(Long strategyId, Integer awardId, String ruleModel);
+
+    StrategyRuleModelVo queryStrategyStrategyRuleModelVo(Long strategyId, Integer awardId);
 }

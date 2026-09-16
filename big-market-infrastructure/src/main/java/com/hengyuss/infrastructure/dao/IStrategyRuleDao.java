@@ -8,4 +8,8 @@ public interface IStrategyRuleDao {
     StrategyRulePO queryByPrimaryId(Long id);
 
     StrategyRulePO queryByStrategyIdAndRuleModel(Long strategyId, String ruleModel);
+
+    String queryStrategyRuleValue(Long strategyId, Integer awardId, String ruleModel);
+
+    String queryStrategyStrategyRuleModels();
 }

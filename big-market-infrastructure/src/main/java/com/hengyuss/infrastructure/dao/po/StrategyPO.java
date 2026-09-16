@@ -19,7 +19,7 @@ public class StrategyPO {
     /** 抽奖策略描述 */
     private String strategyDesc;
 
-    private String ruleModel;
+    private String ruleModels;
     /** 创建时间 */
     private Date createTime;
 

@@ -3,6 +3,7 @@ package com.hengyuss.infrastructure.repository;
 import com.hengyuss.domain.strategy.model.entity.StrategyAwardEntity;
 import com.hengyuss.domain.strategy.model.entity.StrategyEntity;
 import com.hengyuss.domain.strategy.model.entity.StrategyRuleEntity;
+import com.hengyuss.domain.strategy.model.vo.StrategyRuleModelVo;
 import com.hengyuss.domain.strategy.repository.IStrategyRepository;
 import com.hengyuss.infrastructure.dao.IStrategyAwardDao;
 import com.hengyuss.infrastructure.dao.IStrategyDao;
@@ -87,7 +88,7 @@ public class StrategyRepository implements IStrategyRepository {
         return StrategyEntity.builder()
                 .strategyId(strategyPO.getStrategyId())
                 .strategyDesc(strategyPO.getStrategyDesc())
-                .ruleModels(strategyPO.getRuleModel())
+                .ruleModels(strategyPO.getRuleModels())
                 .build();
     }
 
@@ -102,5 +103,16 @@ public class StrategyRepository implements IStrategyRepository {
                 .ruleValue(po.getRuleValue())
                 .ruleDesc(po.getRuleDesc())
                 .build();
+    }
+
+    @Override
+    public String queryStrategyRuleValue(Long strategyId, Integer awardId, String ruleModel) {
+        return strategyRuleDao.queryStrategyRuleValue(strategyId, awardId, ruleModel);
+    }
+
+    @Override
+    public StrategyRuleModelVo queryStrategyStrategyRuleModelVo(Long strategyId, Integer awardId) {
+        String ruleModels = strategyRuleDao.queryStrategyStrategyRuleModels();
+        return StrategyRuleModelVo.builder().ruleModels(ruleModels).build();
     }
 }

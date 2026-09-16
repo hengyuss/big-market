@@ -1,5 +1,8 @@
 package com.hengyuss.test.domain;
 
+import com.hengyuss.domain.strategy.model.entity.RaffleAwardEntity;
+import com.hengyuss.domain.strategy.model.entity.RaffleFactorEntity;
+import com.hengyuss.domain.strategy.service.IRaffleStrategy;
 import com.hengyuss.domain.strategy.service.armory.IStrategyArmory;
 import com.hengyuss.domain.strategy.service.armory.IStrategyDispatch;
 import lombok.extern.slf4j.Slf4j;
@@ -20,6 +23,8 @@ public class StrategyArmoryTest {
     private IStrategyArmory strategyArmory;
     @Resource
     private IStrategyDispatch strategyDispatch;
+    @Resource
+    private IRaffleStrategy raffleStrategy;
 
     @Before
     public void test() {
@@ -38,6 +43,15 @@ public class StrategyArmoryTest {
     @Test
     public void test_rule_getAwardId(){
         log.info("测试 抽取含有规则策略的奖品, {}", strategyDispatch.getRandomAwardId(100001L, "6000"));
+    }
+
+    @Test
+    public void test_default_raffle_strategy(){
+        RaffleFactorEntity raffleFactorEntity = new RaffleFactorEntity();
+        raffleFactorEntity.setUserId("user002");
+        raffleFactorEntity.setStrategyId(100001L);
+        RaffleAwardEntity raffleAwardEntity = raffleStrategy.performRaffle(raffleFactorEntity);
+        log.info("黑名单抽奖测试 {}", raffleAwardEntity.getAwardId());
     }
 
 }
