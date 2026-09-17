@@ -48,7 +48,6 @@ public class RuleActionEntity<T extends RuleActionEntity.RaffleEntity> {
     @EqualsAndHashCode(callSuper = true)
     @Data
     @Builder
-    @AllArgsConstructor
     @NoArgsConstructor
     static public class RaffleCenterEntity extends RaffleEntity {
 

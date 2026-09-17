@@ -112,7 +112,10 @@ public class StrategyRepository implements IStrategyRepository {
 
     @Override
     public StrategyRuleModelVo queryStrategyStrategyRuleModelVo(Long strategyId, Integer awardId) {
-        String ruleModels = strategyRuleDao.queryStrategyStrategyRuleModels();
+        StrategyAwardPO po = new StrategyAwardPO();
+        po.setStrategyId(strategyId);
+        po.setAwardId(awardId);
+        String ruleModels = strategyAwardDao.queryStrategyRuleModels(po);
         return StrategyRuleModelVo.builder().ruleModels(ruleModels).build();
     }
 }

@@ -11,5 +11,4 @@ public interface IStrategyRuleDao {
 
     String queryStrategyRuleValue(Long strategyId, Integer awardId, String ruleModel);
 
-    String queryStrategyStrategyRuleModels();
 }

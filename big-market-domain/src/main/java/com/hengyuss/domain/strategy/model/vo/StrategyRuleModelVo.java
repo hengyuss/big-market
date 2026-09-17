@@ -1,6 +1,6 @@
 package com.hengyuss.domain.strategy.model.vo;
 
-import com.hengyuss.domain.strategy.service.rule.factory.DefaultLogicFactory;
+import com.hengyuss.domain.strategy.service.rule.filter.factory.DefaultLogicFactory;
 import com.hengyuss.types.common.Constants;
 import lombok.AllArgsConstructor;
 import lombok.Builder;

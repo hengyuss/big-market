@@ -6,8 +6,9 @@ import com.hengyuss.domain.strategy.model.entity.RuleMatterEntity;
 import com.hengyuss.domain.strategy.model.vo.RuleLogicCheckTypeVO;
 import com.hengyuss.domain.strategy.repository.IStrategyRepository;
 import com.hengyuss.domain.strategy.service.armory.IStrategyDispatch;
-import com.hengyuss.domain.strategy.service.rule.ILogicFilter;
-import com.hengyuss.domain.strategy.service.rule.factory.DefaultLogicFactory;
+import com.hengyuss.domain.strategy.service.rule.filter.ILogicFilter;
+import com.hengyuss.domain.strategy.service.rule.chain.factory.DefaultLogicChainFactory;
+import com.hengyuss.domain.strategy.service.rule.filter.factory.DefaultLogicFactory;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
@@ -25,8 +26,8 @@ public class DefaultRaffleStrategy extends AbstractRaffleStrategy {
     @Resource
     private DefaultLogicFactory logicFactory;
 
-    public DefaultRaffleStrategy(IStrategyRepository repository, IStrategyDispatch strategyDispatch) {
-        super(repository, strategyDispatch);
+    public DefaultRaffleStrategy(IStrategyRepository repository, IStrategyDispatch strategyDispatch, DefaultLogicChainFactory logicChainFactory) {
+        super(repository, strategyDispatch, logicChainFactory);
     }
 
     @Override

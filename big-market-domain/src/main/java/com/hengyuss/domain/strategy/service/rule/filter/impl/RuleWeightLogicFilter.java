@@ -1,20 +1,18 @@
-package com.hengyuss.domain.strategy.service.rule.impl;
+package com.hengyuss.domain.strategy.service.rule.filter.impl;
 
 import com.hengyuss.domain.strategy.model.entity.RuleActionEntity;
 import com.hengyuss.domain.strategy.model.entity.RuleMatterEntity;
 import com.hengyuss.domain.strategy.model.vo.RuleLogicCheckTypeVO;
 import com.hengyuss.domain.strategy.repository.IStrategyRepository;
 import com.hengyuss.domain.strategy.service.annotation.LogicStrategy;
-import com.hengyuss.domain.strategy.service.rule.ILogicFilter;
-import com.hengyuss.domain.strategy.service.rule.factory.DefaultLogicFactory;
+import com.hengyuss.domain.strategy.service.rule.filter.ILogicFilter;
+import com.hengyuss.domain.strategy.service.rule.filter.factory.DefaultLogicFactory;
 import com.hengyuss.types.common.Constants;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
 import java.util.*;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Component
@@ -69,7 +67,7 @@ public class RuleWeightLogicFilter implements ILogicFilter<RuleActionEntity.Raff
             if (ruleValueGroup == null || ruleValueGroup.isEmpty()) {
                 return ruleValueMap;
             }
-            String[] parts = ruleValueGroup.split(Constants.SPLIT);
+            String[] parts = ruleValueGroup.split(Constants.COLON);
             if (parts.length != 2) {
                 throw new IllegalArgumentException("rule_weight rule_rule invalid input format" + ruleValueGroup);
             }

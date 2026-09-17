@@ -1,4 +1,4 @@
-package com.hengyuss.domain.strategy.service.rule;
+package com.hengyuss.domain.strategy.service.rule.filter;
 
 import com.hengyuss.domain.strategy.model.entity.RuleActionEntity;
 import com.hengyuss.domain.strategy.model.entity.RuleMatterEntity;

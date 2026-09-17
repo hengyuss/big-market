@@ -36,11 +36,5 @@
         </if>
     </select>
 
-    <select id="queryStrategyStrategyRuleModels" resultType="java.lang.String">
-        select rule_models
-        from strategy_rule
-        where strategy_id = #{strategyId}
-        AND award_id = #{awardId}
-    </select>
 
 </mapper>

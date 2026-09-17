@@ -48,10 +48,10 @@ public class StrategyArmoryTest {
     @Test
     public void test_default_raffle_strategy(){
         RaffleFactorEntity raffleFactorEntity = new RaffleFactorEntity();
-        raffleFactorEntity.setUserId("user002");
+        raffleFactorEntity.setUserId("user005");
         raffleFactorEntity.setStrategyId(100001L);
         RaffleAwardEntity raffleAwardEntity = raffleStrategy.performRaffle(raffleFactorEntity);
-        log.info("黑名单抽奖测试 {}", raffleAwardEntity.getAwardId());
+        log.info("权重抽奖测试 {}", raffleAwardEntity.getAwardId());
     }
 
 }
