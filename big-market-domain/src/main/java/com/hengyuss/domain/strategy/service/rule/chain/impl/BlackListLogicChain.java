@@ -1,6 +1,7 @@
 package com.hengyuss.domain.strategy.service.rule.chain.impl;
 
 import com.hengyuss.domain.strategy.repository.IStrategyRepository;
+import com.hengyuss.domain.strategy.service.rule.chain.factory.DefaultLogicChainFactory;
 import com.hengyuss.types.common.Constants;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -21,7 +22,7 @@ public class BlackListLogicChain extends AbstractLogicChain {
     }
 
     @Override
-    public Integer logic(String userId, Long strategyId) {
+    public DefaultLogicChainFactory.StrategyAwardVO logic(String userId, Long strategyId) {
 
         String ruleValue = repository.queryStrategyRuleValue(strategyId, null, this.getRuleModel());
 
@@ -31,7 +32,10 @@ public class BlackListLogicChain extends AbstractLogicChain {
         String[] userBlackIds = splitRuleValue[1].split(Constants.SPLIT);
         for (String userBlackId : userBlackIds) {
             if (userId.equals(userBlackId)) {
-                return awardId;
+                return DefaultLogicChainFactory.StrategyAwardVO.builder()
+                        .awardId(awardId)
+                        .logicModel(DefaultLogicChainFactory.LogicModel.RULE_BLACKLIST.getCode())
+                        .build();
             }
         }
 

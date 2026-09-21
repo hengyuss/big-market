@@ -54,4 +54,15 @@ public class StrategyArmoryTest {
         log.info("权重抽奖测试 {}", raffleAwardEntity.getAwardId());
     }
 
+    @Test
+    public void test_raffle_strategy(){
+        RaffleFactorEntity factorEntity = RaffleFactorEntity
+                .builder()
+                .userId("user")
+                .strategyId(100001L)
+                .awardId(101)
+                .build();
+        raffleStrategy.performRaffle(factorEntity);
+    }
+
 }

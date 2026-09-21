@@ -2,6 +2,7 @@ package com.hengyuss.domain.strategy.service.rule.chain.impl;
 
 import com.hengyuss.domain.strategy.repository.IStrategyRepository;
 import com.hengyuss.domain.strategy.service.armory.IStrategyDispatch;
+import com.hengyuss.domain.strategy.service.rule.chain.factory.DefaultLogicChainFactory;
 import com.hengyuss.types.common.Constants;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -26,7 +27,7 @@ public class RuleWeightLogicChain extends AbstractLogicChain {
     }
 
     @Override
-    public Integer logic(String userId, Long strategyId) {
+    public DefaultLogicChainFactory.StrategyAwardVO logic(String userId, Long strategyId) {
         String ruleValue = repository.queryStrategyRuleValue(strategyId, null, this.getRuleModel());
         Map<Long, String> analyticalValueGroup = getAnalyticalValue(ruleValue);
         if (null == analyticalValueGroup || analyticalValueGroup.isEmpty()) {
@@ -38,7 +39,11 @@ public class RuleWeightLogicChain extends AbstractLogicChain {
                 .max(Long::compareTo)
                 .orElse(null);
         if (nextValue != null) {
-            return strategyDispatch.getRandomAwardId(strategyId, String.valueOf(nextValue));
+            Integer awardId = strategyDispatch.getRandomAwardId(strategyId, String.valueOf(nextValue));
+            return DefaultLogicChainFactory.StrategyAwardVO.builder()
+                    .awardId(awardId)
+                    .logicModel(DefaultLogicChainFactory.LogicModel.RULE_DEFAULT.getCode())
+                    .build();
         }
 
         return next().logic(userId, strategyId);

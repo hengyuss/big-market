@@ -28,7 +28,7 @@
         where strategy_id = #{strategy_id}
     </select>
     <select id="queryStrategyRuleModels" parameterType="com.hengyuss.infrastructure.dao.po.StrategyPO" resultType="java.lang.String">
-        select *
+        select rule_models
         from strategy_award
         where strategy_id = #{strategyId}
         AND award_id = #{awardId}

@@ -4,16 +4,22 @@ import com.hengyuss.domain.strategy.model.entity.RaffleFactorEntity;
 import com.hengyuss.domain.strategy.model.entity.RuleActionEntity;
 import com.hengyuss.domain.strategy.model.entity.RuleMatterEntity;
 import com.hengyuss.domain.strategy.model.vo.RuleLogicCheckTypeVO;
+import com.hengyuss.domain.strategy.model.vo.RuleTreeVO;
+import com.hengyuss.domain.strategy.model.vo.StrategyRuleModelVo;
 import com.hengyuss.domain.strategy.repository.IStrategyRepository;
+import com.hengyuss.domain.strategy.service.AbstractRaffleStrategy;
 import com.hengyuss.domain.strategy.service.armory.IStrategyDispatch;
+import com.hengyuss.domain.strategy.service.rule.chain.ILogicChain;
 import com.hengyuss.domain.strategy.service.rule.filter.ILogicFilter;
 import com.hengyuss.domain.strategy.service.rule.chain.factory.DefaultLogicChainFactory;
 import com.hengyuss.domain.strategy.service.rule.filter.factory.DefaultLogicFactory;
+import com.hengyuss.domain.strategy.service.rule.tree.factory.DefaultTreeFactory;
+import com.hengyuss.domain.strategy.service.rule.tree.factory.engine.IDecisionTreeEngine;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
+import java.text.Format;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -25,45 +31,29 @@ public class DefaultRaffleStrategy extends AbstractRaffleStrategy {
 
     @Resource
     private DefaultLogicFactory logicFactory;
+    @Resource
+    private DefaultTreeFactory treeFactory;
 
-    public DefaultRaffleStrategy(IStrategyRepository repository, IStrategyDispatch strategyDispatch, DefaultLogicChainFactory logicChainFactory) {
-        super(repository, strategyDispatch, logicChainFactory);
+    public DefaultRaffleStrategy(IStrategyRepository repository, IStrategyDispatch strategyDispatch, DefaultLogicChainFactory logicChainFactory, DefaultTreeFactory treeFactory) {
+        super(repository, strategyDispatch, logicChainFactory, treeFactory);
+    }
+
+
+
+    @Override
+    protected DefaultLogicChainFactory.StrategyAwardVO raffleLogicChain(String userId, Long strategyId) {
+        ILogicChain logicChain = logicChainFactory.openLogicChain(strategyId);
+        return logicChain.logic(userId, strategyId);
     }
 
     @Override
-    protected RuleActionEntity<RuleActionEntity.RaffleBeforeEntity> doCheckRaffleBeforeLogic(RaffleFactorEntity raffleFactorEntity, String... logics) {
-        Map<String, ILogicFilter<RuleActionEntity.RaffleBeforeEntity>> logicFilterMap = logicFactory.openLogicFilter();
-        String ruleBlackList = Arrays.stream(logics).filter(strs -> strs.contains(DefaultLogicFactory.LogicModel.RULE_BLACKLIST.getCode()))
-                .findFirst()
-                .orElse(null);
-        if (StringUtils.isNotBlank(ruleBlackList)) {
-            ILogicFilter<RuleActionEntity.RaffleBeforeEntity> blackListFilter = logicFilterMap.get(DefaultLogicFactory.LogicModel.RULE_BLACKLIST.getCode());
-            RuleMatterEntity ruleMatterEntity = new RuleMatterEntity();
-            ruleMatterEntity.setUserId(raffleFactorEntity.getUserId());
-            ruleMatterEntity.setAwardId(ruleMatterEntity.getAwardId());
-            ruleMatterEntity.setStrategyId(raffleFactorEntity.getStrategyId());
-            ruleMatterEntity.setRuleModel(DefaultLogicFactory.LogicModel.RULE_BLACKLIST.getCode());
-            RuleActionEntity<RuleActionEntity.RaffleBeforeEntity> ruleActionEntity = blackListFilter.filter(ruleMatterEntity);
-            if (!RuleLogicCheckTypeVO.ALLOW.getCode().equals(ruleActionEntity.getCode())) {
-                return ruleActionEntity;
-            }
-        }
+    protected DefaultTreeFactory.StrategyAwardVO raffleRuleTree(String userId, Long strategyId, Integer awardId) {
+        StrategyRuleModelVo ruleModelVo = repository.queryStrategyStrategyRuleModelVo(strategyId, awardId);
+        RuleTreeVO ruleTreeVO = repository.queryRuleTreeVOByTreeId(ruleModelVo.getRuleModels());
 
-        List<String> ruleList = Arrays.stream(logics).filter(s -> !s.equals(DefaultLogicFactory.LogicModel.RULE_BLACKLIST.getCode()))
-                .collect(Collectors.toList());
-        RuleActionEntity<RuleActionEntity.RaffleBeforeEntity> ruleActionEntity = null;
-        for (String ruleModel : ruleList) {
-            ILogicFilter<RuleActionEntity.RaffleBeforeEntity> logicFilter = logicFilterMap.get(ruleModel);
-            RuleMatterEntity ruleMatterEntity = new RuleMatterEntity();
-            ruleMatterEntity.setUserId(raffleFactorEntity.getUserId());
-            ruleMatterEntity.setAwardId(ruleMatterEntity.getAwardId());
-            ruleMatterEntity.setStrategyId(raffleFactorEntity.getStrategyId());
-            ruleMatterEntity.setRuleModel(ruleModel);
-            ruleActionEntity = logicFilter.filter(ruleMatterEntity);
-            log.info("抽奖前规则过滤 userId: {} ruleModel: {} code: {} info: {}", raffleFactorEntity.getUserId(), ruleModel, ruleActionEntity.getCode(), ruleActionEntity.getInfo());
-            if (!RuleLogicCheckTypeVO.ALLOW.getCode().equals(ruleActionEntity.getCode())) return ruleActionEntity;
-        }
-        return ruleActionEntity;
+        IDecisionTreeEngine decisionTreeEngine = treeFactory.openLogicTree(ruleTreeVO);
+        DefaultTreeFactory.StrategyAwardVO strategyAwardVO = decisionTreeEngine.process(userId, strategyId, awardId);
+        return strategyAwardVO;
     }
 
     @Override

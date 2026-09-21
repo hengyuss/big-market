@@ -1,8 +1,10 @@
 package com.hengyuss.domain.strategy.service.rule.chain;
 
+import com.hengyuss.domain.strategy.service.rule.chain.factory.DefaultLogicChainFactory;
+
 public interface ILogicChain {
 
-    Integer logic(String userId, Long strategyId);
+    DefaultLogicChainFactory.StrategyAwardVO logic(String userId, Long strategyId);
 
     ILogicChain next();
 
