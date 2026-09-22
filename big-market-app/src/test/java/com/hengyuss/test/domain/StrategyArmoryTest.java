@@ -28,7 +28,7 @@ public class StrategyArmoryTest {
 
     @Before
     public void test() {
-        strategyArmory.assembleLotteryStrategy(100001L);
+        strategyArmory.assembleLotteryStrategy(100006L);
     }
 
     @Test
@@ -59,7 +59,7 @@ public class StrategyArmoryTest {
         RaffleFactorEntity factorEntity = RaffleFactorEntity
                 .builder()
                 .userId("user")
-                .strategyId(100001L)
+                .strategyId(100006L)
                 .awardId(101)
                 .build();
         raffleStrategy.performRaffle(factorEntity);

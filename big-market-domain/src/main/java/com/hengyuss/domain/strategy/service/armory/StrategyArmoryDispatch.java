@@ -4,6 +4,7 @@ import com.hengyuss.domain.strategy.model.entity.StrategyAwardEntity;
 import com.hengyuss.domain.strategy.model.entity.StrategyEntity;
 import com.hengyuss.domain.strategy.model.entity.StrategyRuleEntity;
 import com.hengyuss.domain.strategy.repository.IStrategyRepository;
+import com.hengyuss.types.common.Constants;
 import com.hengyuss.types.enums.ResponseCode;
 import com.hengyuss.types.exception.AppException;
 import lombok.extern.slf4j.Slf4j;
@@ -17,7 +18,7 @@ import java.util.*;
 
 @Slf4j
 @Service
-public class StrategyArmoryDispatch implements IStrategyArmory, IStrategyDispatch{
+public class StrategyArmoryDispatch implements IStrategyArmory, IStrategyDispatch {
 
 
     @Resource
@@ -27,6 +28,14 @@ public class StrategyArmoryDispatch implements IStrategyArmory, IStrategyDispatc
     public boolean assembleLotteryStrategy(Long strategyId) {
         List<StrategyAwardEntity> strategyAwardEntityList = repository.queryStrategyAwardList(strategyId);
         assembleLotteryStrategy(String.valueOf(strategyId), strategyAwardEntityList);
+
+        // 完成库存组装
+        for (StrategyAwardEntity strategyAwardEntity : strategyAwardEntityList) {
+            Integer awardCount = strategyAwardEntity.getAwardCount();
+            Integer awardId = strategyAwardEntity.getAwardId();
+            cacheStrategyAwardCount(strategyId, awardId, awardCount);
+        }
+
 
         StrategyEntity strategyEntity = repository.queryStrategyEntityByStrategyId(strategyId);
         String ruleWeight = strategyEntity.getRuleWeight();
@@ -46,7 +55,12 @@ public class StrategyArmoryDispatch implements IStrategyArmory, IStrategyDispatc
         return true;
     }
 
-    public void assembleLotteryStrategy(String key, List<StrategyAwardEntity> strategyAwardEntityList){
+    private void cacheStrategyAwardCount(Long strategyId, Integer awardId, Integer awardCount) {
+        String cacheKey = Constants.RedisKey.STRATEGY_AWARD_COUNT_KEY + strategyId + Constants.UNDERLINE + awardId + Constants.UNDERLINE + awardCount;
+        repository.cacheStrategyAwardCount(cacheKey, awardCount.longValue());
+    }
+
+    public void assembleLotteryStrategy(String key, List<StrategyAwardEntity> strategyAwardEntityList) {
 
         Optional<BigDecimal> minAwardRate = strategyAwardEntityList.stream()
                 .map(StrategyAwardEntity::getAwardRate)
@@ -58,10 +72,10 @@ public class StrategyArmoryDispatch implements IStrategyArmory, IStrategyDispatc
 
         BigDecimal rateRange = totalAwardRate.divide(minAwardRate.get(), BigDecimal.ROUND_CEILING);
         ArrayList<Integer> strategyAwardSearchTables = new ArrayList<>(rateRange.intValue());
-        for (StrategyAwardEntity strategyAwardEntity : strategyAwardEntityList){
+        for (StrategyAwardEntity strategyAwardEntity : strategyAwardEntityList) {
             BigDecimal awardRate = strategyAwardEntity.getAwardRate();
             Integer awardId = strategyAwardEntity.getAwardId();
-            for (int i = 0; i < awardRate.multiply(rateRange).setScale(0, RoundingMode.CEILING).intValue(); i++){
+            for (int i = 0; i < awardRate.multiply(rateRange).setScale(0, RoundingMode.CEILING).intValue(); i++) {
                 strategyAwardSearchTables.add(awardId);
             }
         }
@@ -69,7 +83,7 @@ public class StrategyArmoryDispatch implements IStrategyArmory, IStrategyDispatc
 
         Map<Integer, Integer> strategyAwardSearchMap = new HashMap<>();
 
-        for(int i = 0; i < strategyAwardSearchTables.size(); i++){
+        for (int i = 0; i < strategyAwardSearchTables.size(); i++) {
             strategyAwardSearchMap.put(i, strategyAwardSearchTables.get(i));
         }
 
@@ -90,6 +104,12 @@ public class StrategyArmoryDispatch implements IStrategyArmory, IStrategyDispatc
         Integer rateRange = repository.getRateRange(key);
         Integer awardId = repository.getStrategyAwardAssemble(key, new SecureRandom().nextInt(rateRange));
         return awardId;
+    }
+
+    @Override
+    public boolean substractionAwardStock(Long strategyId, Long awardId) {
+        String cacheKey = Constants.RedisKey.STRATEGY_AWARD_COUNT_KEY + strategyId + Constants.UNDERLINE + awardId;
+        return repository.substractionAwardStock(cacheKey);
     }
 
 

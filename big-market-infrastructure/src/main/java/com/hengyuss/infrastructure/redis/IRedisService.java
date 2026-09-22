@@ -247,4 +247,9 @@ public interface IRedisService {
      */
     <T> RBloomFilter<T> getBloomFilter(String key);
 
+    Long getAtomicLong(String key);
+
+    void setAtomicLong(String cacheKey, Long awardCount);
+
+    Boolean setNX(String lockKey);
 }

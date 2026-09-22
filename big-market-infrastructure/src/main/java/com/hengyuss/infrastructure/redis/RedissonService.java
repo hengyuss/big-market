@@ -156,5 +156,19 @@ public class RedissonService implements IRedisService {
         return redissonClient.getBloomFilter(key);
     }
 
+    @Override
+    public Long getAtomicLong(String key) {
+        return redissonClient.getAtomicLong(key).get();
+    }
+
+    @Override
+    public void setAtomicLong(String cacheKey, Long awardCount) {
+        redissonClient.getAtomicLong(cacheKey).set(awardCount);
+    }
+
+    @Override
+    public Boolean setNX(String lockKey) {
+        return redissonClient.getBucket(lockKey).trySet("lock");
+    }
 
 }

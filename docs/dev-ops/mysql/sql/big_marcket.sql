@@ -1,3 +1,11 @@
+/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
+/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
+/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
+SET NAMES utf8mb4;
+/*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
+/*!40101 SET @OLD_SQL_MODE='NO_AUTO_VALUE_ON_ZERO', SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
+/*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
+
 CREATE database if NOT EXISTS `big_market` default character set utf8mb4 collate utf8mb4_0900_ai_ci;
 use `big_market`;
 
@@ -87,7 +95,7 @@ LOCK TABLES `rule_tree_node` WRITE;
 INSERT INTO `rule_tree_node` (`id`, `tree_id`, `rule_key`, `rule_desc`, `rule_value`, `create_time`, `update_time`)
 VALUES
     (1,'tree_lock','rule_lock','限定用户已完成N次抽奖后解锁','1','2024-01-27 10:03:09','2024-02-03 10:40:18'),
-    (2,'tree_lock','rule_luck_award','兜底奖品随机积分','1,100','2024-01-27 10:03:09','2024-02-03 10:40:19'),
+    (2,'tree_lock','rule_luck_award','兜底奖品随机积分','101:1,100','2024-01-27 10:03:09','2024-02-08 19:59:43'),
     (3,'tree_lock','rule_stock','库存扣减规则',NULL,'2024-01-27 10:04:43','2024-02-03 10:40:21');
 
 /*!40000 ALTER TABLE `rule_tree_node` ENABLE KEYS */;
@@ -116,9 +124,9 @@ LOCK TABLES `rule_tree_node_line` WRITE;
 
 INSERT INTO `rule_tree_node_line` (`id`, `tree_id`, `rule_node_from`, `rule_node_to`, `rule_limit_type`, `rule_limit_value`, `create_time`, `update_time`)
 VALUES
-    (1,'tree_lock','rule_lock','rule_stock','EQUAL','ALLOW','2024-01-27 10:03:09','2024-02-03 10:40:25'),
-    (2,'tree_lock','rule_lock','rule_luck_award','EQUAL','TAKE_OVER','2024-01-27 10:03:09','2024-02-03 10:40:26'),
-    (3,'tree_lock','rule_stock','rule_luck_award','EQUAL','TAKE_OVER','2024-01-27 10:03:09','2024-02-03 10:40:27');
+    (1,'tree_lock','rule_lock','rule_stock','EQUAL','ALLOW','0000-00-00 00:00:00','2024-02-03 10:40:25'),
+    (2,'tree_lock','rule_lock','rule_luck_award','EQUAL','TAKE_OVER','0000-00-00 00:00:00','2024-02-03 10:40:26'),
+    (3,'tree_lock','rule_stock','rule_luck_award','EQUAL','TAKE_OVER','0000-00-00 00:00:00','2024-02-03 10:40:27');
 
 /*!40000 ALTER TABLE `rule_tree_node_line` ENABLE KEYS */;
 UNLOCK TABLES;
@@ -204,8 +212,8 @@ VALUES
     (19,100005,103,'随机积分',NULL,80000,80000,0.0300,'rule_random',1,'2023-12-09 09:38:31','2024-01-21 22:19:45'),
     (20,100005,104,'随机积分',NULL,80000,80000,0.0300,'rule_random',1,'2023-12-09 09:38:31','2024-01-21 22:19:48'),
     (21,100005,105,'随机积分',NULL,80000,80000,0.0010,'rule_random',1,'2023-12-09 09:38:31','2024-01-21 22:25:24'),
-    (22,100006,101,'随机积分',NULL,3,3,0.0300,'tree_lock',1,'2023-12-09 09:38:31','2024-02-03 11:17:05'),
-    (23,100006,102,'随机积分',NULL,97,97,0.9700,'tree_lock',1,'2023-12-09 09:38:31','2024-02-03 11:17:10');
+    (22,100006,101,'随机积分',NULL,3,1,0.0300,'tree_lock',1,'2023-12-09 09:38:31','2024-02-10 09:55:55'),
+    (23,100006,102,'5次使用',NULL,97,77,0.9700,'tree_lock',1,'2023-12-09 09:38:31','2024-02-10 09:57:45');
 
 /*!40000 ALTER TABLE `strategy_award` ENABLE KEYS */;
 UNLOCK TABLES;
@@ -256,4 +264,12 @@ VALUES
 /*!40000 ALTER TABLE `strategy_rule` ENABLE KEYS */;
 UNLOCK TABLES;
 
+
+
+/*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
+/*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
+/*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;
+/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
+/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
+/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 

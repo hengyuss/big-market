@@ -3,8 +3,10 @@ package com.hengyuss.domain.strategy.service.raffle;
 import com.hengyuss.domain.strategy.model.entity.RaffleFactorEntity;
 import com.hengyuss.domain.strategy.model.entity.RuleActionEntity;
 import com.hengyuss.domain.strategy.model.entity.RuleMatterEntity;
+import com.hengyuss.domain.strategy.model.entity.StrategyAwardEntity;
 import com.hengyuss.domain.strategy.model.vo.RuleLogicCheckTypeVO;
 import com.hengyuss.domain.strategy.model.vo.RuleTreeVO;
+import com.hengyuss.domain.strategy.model.vo.StrategyAwardStockKeyVO;
 import com.hengyuss.domain.strategy.model.vo.StrategyRuleModelVo;
 import com.hengyuss.domain.strategy.repository.IStrategyRepository;
 import com.hengyuss.domain.strategy.service.AbstractRaffleStrategy;
@@ -75,5 +77,15 @@ public class DefaultRaffleStrategy extends AbstractRaffleStrategy {
             if (!RuleLogicCheckTypeVO.ALLOW.getCode().equals(ruleActionEntity.getCode())) return ruleActionEntity;
         }
         return ruleActionEntity;
+    }
+
+    @Override
+    public StrategyAwardStockKeyVO takeQueue() {
+        return repository.takeStockKeyVOFromQueue();
+    }
+
+    @Override
+    public void updateStrategyAwardStock(Long strategyId, Integer awardId) {
+        repository.updateStrategyAwardStock(strategyId, awardId);
     }
 }

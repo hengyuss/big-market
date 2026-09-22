@@ -3,15 +3,16 @@ package com.hengyuss.infrastructure.repository;
 import com.hengyuss.domain.strategy.model.entity.StrategyAwardEntity;
 import com.hengyuss.domain.strategy.model.entity.StrategyEntity;
 import com.hengyuss.domain.strategy.model.entity.StrategyRuleEntity;
-import com.hengyuss.domain.strategy.model.vo.RuleTreeNodeLineVO;
-import com.hengyuss.domain.strategy.model.vo.RuleTreeNodeVO;
-import com.hengyuss.domain.strategy.model.vo.RuleTreeVO;
-import com.hengyuss.domain.strategy.model.vo.StrategyRuleModelVo;
+import com.hengyuss.domain.strategy.model.vo.*;
 import com.hengyuss.domain.strategy.repository.IStrategyRepository;
 import com.hengyuss.infrastructure.dao.*;
 import com.hengyuss.infrastructure.dao.po.*;
 import com.hengyuss.infrastructure.redis.IRedisService;
 import com.hengyuss.types.common.Constants;
+import lombok.extern.slf4j.Slf4j;
+import org.redisson.api.RBlockingQueue;
+import org.redisson.api.RDelayedQueue;
+import org.redisson.api.RQueue;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Repository;
 
@@ -19,9 +20,11 @@ import javax.annotation.Resource;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 @Repository
+@Slf4j
 public class StrategyRepository implements IStrategyRepository {
 
     @Resource
@@ -131,7 +134,7 @@ public class StrategyRepository implements IStrategyRepository {
     @Override
     public RuleTreeVO queryRuleTreeVOByTreeId(String treeId) {
         RuleTreePO ruleTreePO = ruleTreeDao.queryRuleTreeByTreeId(treeId);
-        if (null == ruleTreePO){
+        if (null == ruleTreePO) {
             throw new RuntimeException(String.format("存在抽奖规则 key [%s], 但是未在 rule_tree rule_tree_node rule_tree_node_line 中配置", treeId));
         }
         List<RuleTreeNodePO> ruleTreeNodePOList = ruleTreeNodeDao.queryRuleNodeByTreeId(treeId);
@@ -141,6 +144,8 @@ public class StrategyRepository implements IStrategyRepository {
                 .map(po -> {
                     RuleTreeNodeLineVO vo = RuleTreeNodeLineVO.builder().build();
                     BeanUtils.copyProperties(po, vo);
+                    vo.setRuleLimitType(RuleLimitTypeVO.valueOf(po.getRuleLimitType()));
+                    vo.setRuleLimitValue(RuleLogicCheckTypeVO.valueOf(po.getRuleLimitValue()));
                     return vo;
                 }).collect(Collectors.groupingBy(RuleTreeNodeLineVO::getRuleNodeFrom));
 
@@ -156,7 +161,54 @@ public class StrategyRepository implements IStrategyRepository {
         RuleTreeVO ruleTreeVO = RuleTreeVO.builder().build();
         BeanUtils.copyProperties(ruleTreePO, ruleTreeVO);
         ruleTreeVO.setTreeNodeMap(ruleTreeNodeMap);
+        ruleTreeVO.setTreeRootRuleNode(ruleTreePO.getTreeRootRuleKey());
 
         return ruleTreeVO;
     }
+
+    @Override
+    public void cacheStrategyAwardCount(String cacheKey, Long awardCount) {
+        if (redisService.isExists(cacheKey)) {
+            return;
+        }
+        redisService.setAtomicLong(cacheKey, awardCount);
+    }
+
+    @Override
+    public Boolean substractionAwardStock(String cacheKey) {
+        long surplus = redisService.decr(cacheKey);
+        if (surplus < 0) {
+            redisService.setValue(cacheKey, 0);
+        }
+        String lockKey = cacheKey + Constants.UNDERLINE + surplus;
+        Boolean lock = redisService.setNX(lockKey);
+        if (!lock) {
+            log.info("商品加锁失败{}", lock);
+        }
+        return lock;
+    }
+
+    @Override
+    public void awardStockConsumeSendQueue(StrategyAwardStockKeyVO strategyAwardStockKeyVO) {
+        String queueCacheKey = Constants.RedisKey.STRATEGY_AWARD_STOCK_QUEUE_KEY;
+        RBlockingQueue<Object> blockingQueue = redisService.getBlockingQueue(queueCacheKey);
+        RDelayedQueue<Object> delayedQueue = redisService.getDelayedQueue(blockingQueue);
+        delayedQueue.offer(strategyAwardStockKeyVO, 3L, TimeUnit.SECONDS);
+    }
+
+    @Override
+    public StrategyAwardStockKeyVO takeStockKeyVOFromQueue() {
+        RBlockingQueue<StrategyAwardStockKeyVO> blockingQueue = redisService.getBlockingQueue(Constants.RedisKey.STRATEGY_AWARD_STOCK_QUEUE_KEY);
+        return blockingQueue.poll();
+    }
+
+    @Override
+    public void updateStrategyAwardStock(Long strategyId, Integer awardId) {
+        StrategyAwardEntity entity = new StrategyAwardEntity();
+        entity.setAwardId(awardId);
+        entity.setStrategyId(strategyId);
+        strategyAwardDao.updateStrategyAwardStock(entity);
+    }
+
+
 }

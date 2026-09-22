@@ -36,7 +36,8 @@ public class DefaultDecisionTreeEngine implements IDecisionTreeEngine {
         while (null != nextNodeKey) {
             String ruleKey = ruleTreeNode.getRuleKey();
             ILogicTreeNode logicTreeNode = logicTreeNodeMap.get(ruleKey);
-            DefaultTreeFactory.StrategyActionEntity strategyActionEntity = logicTreeNode.logic(userId, strategyId, awardId);
+            String ruleValue = ruleTreeNode.getRuleValue();
+            DefaultTreeFactory.StrategyActionEntity strategyActionEntity = logicTreeNode.logic(userId, strategyId, awardId, ruleValue);
             RuleLogicCheckTypeVO ruleLogicCheckType = strategyActionEntity.getRuleLogicCheckTypeVO();
             strategyAwardVO = strategyActionEntity.getStrategyAwardVO();
 
