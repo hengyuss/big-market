@@ -10,6 +10,8 @@ import com.hengyuss.domain.strategy.model.vo.StrategyAwardStockKeyVO;
 import com.hengyuss.domain.strategy.model.vo.StrategyRuleModelVo;
 import com.hengyuss.domain.strategy.repository.IStrategyRepository;
 import com.hengyuss.domain.strategy.service.AbstractRaffleStrategy;
+import com.hengyuss.domain.strategy.service.IRaffleAward;
+import com.hengyuss.domain.strategy.service.IRaffleStock;
 import com.hengyuss.domain.strategy.service.armory.IStrategyDispatch;
 import com.hengyuss.domain.strategy.service.rule.chain.ILogicChain;
 import com.hengyuss.domain.strategy.service.rule.filter.ILogicFilter;
@@ -29,7 +31,7 @@ import java.util.stream.Collectors;
 
 @Slf4j
 @Service
-public class DefaultRaffleStrategy extends AbstractRaffleStrategy {
+public class DefaultRaffleStrategy extends AbstractRaffleStrategy implements IRaffleAward, IRaffleStock {
 
     @Resource
     private DefaultLogicFactory logicFactory;
@@ -87,5 +89,10 @@ public class DefaultRaffleStrategy extends AbstractRaffleStrategy {
     @Override
     public void updateStrategyAwardStock(Long strategyId, Integer awardId) {
         repository.updateStrategyAwardStock(strategyId, awardId);
+    }
+
+    @Override
+    public List<StrategyAwardEntity> queryRaffleStrategyAwardList(Long strategyId) {
+        return repository.queryStrategyAwardList(strategyId);
     }
 }

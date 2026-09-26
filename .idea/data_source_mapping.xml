@@ -2,5 +2,6 @@
 <project version="4">
   <component name="DataSourcePerFileMappings">
     <file url="file://$PROJECT_DIR$/docs/dev-ops/mysql/sql/big_marcket.sql" value="fb3ef5dc-5956-4209-bcbe-ba5ecd351a9b" />
+    <file url="file://$PROJECT_DIR$/docs/dev-ops/mysql/sql/big_market_01.sql" value="fb3ef5dc-5956-4209-bcbe-ba5ecd351a9b" />
   </component>
 </project>

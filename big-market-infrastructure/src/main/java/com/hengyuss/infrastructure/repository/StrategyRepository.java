@@ -50,7 +50,7 @@ public class StrategyRepository implements IStrategyRepository {
 
     @Override
     public List<StrategyAwardEntity> queryStrategyAwardList(Long strategyId) {
-        String cacheKey = Constants.RedisKey.STRATEGY_AWARD_KEY + strategyId.toString();
+        String cacheKey = Constants.RedisKey.STRATEGY_AWARD_LIST_KEY + strategyId.toString();
         List<StrategyAwardEntity> strategyAwardEntityList = redisService.getValue(cacheKey);
         if (Objects.nonNull(strategyAwardEntityList) && !strategyAwardEntityList.isEmpty())
             return strategyAwardEntityList;
@@ -64,6 +64,9 @@ public class StrategyRepository implements IStrategyRepository {
                         .awardCount(po.getAwardCount())
                         .awardCountSurplus(po.getAwardCountSurplus())
                         .awardRate(po.getAwardRate())
+                        .awardTitle(po.getAwardTitle())
+                        .awardSubtitle(po.getAwardSubtitle())
+                        .sort(po.getSort())
                         .build()
         ).collect(Collectors.toList());
 

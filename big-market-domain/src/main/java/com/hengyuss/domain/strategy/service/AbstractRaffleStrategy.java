@@ -13,7 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
 @Slf4j
-public abstract class AbstractRaffleStrategy implements IRaffleStrategy, IRaffleStock {
+public abstract class AbstractRaffleStrategy implements IRaffleStrategy {
 
     protected IStrategyRepository repository;
 
@@ -42,7 +42,7 @@ public abstract class AbstractRaffleStrategy implements IRaffleStrategy, IRaffle
         }
 
         DefaultLogicChainFactory.StrategyAwardVO strategyAwardVO = raffleLogicChain(userId, strategyId);
-        if (!DefaultLogicChainFactory.LogicModel.RULE_DEFAULT.getCode().equals(strategyAwardVO.getLogicModel())){
+        if (!DefaultLogicChainFactory.LogicModel.RULE_DEFAULT.getCode().equals(strategyAwardVO.getLogicModel())) {
             return RaffleAwardEntity.builder()
                     .awardId(strategyAwardVO.getAwardId())
                     .build();
