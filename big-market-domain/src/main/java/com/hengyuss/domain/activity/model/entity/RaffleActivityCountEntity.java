@@ -1,4 +1,4 @@
-package com.hengyuss.domain.strategy.model.entity;
+package com.hengyuss.domain.activity.model.entity;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;

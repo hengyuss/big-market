@@ -16,6 +16,9 @@ public class RaffleActivityOrderPO {
     /** 用户ID */
     private String userId;
 
+    /** 商品sku */
+    private Long sku;
+
     /** 活动ID */
     private Long activityId;
 
@@ -31,7 +34,16 @@ public class RaffleActivityOrderPO {
     /** 下单时间 */
     private Date orderTime;
 
-    /** 订单状态（not_used、used、expire） */
+    /** 总次数 */
+    private Integer totalCount;
+
+    /** 日次数 */
+    private Integer dayCount;
+
+    /** 月次数 */
+    private Integer monthCount;
+
+    /** 订单状态（complete） */
     private String state;
 
     /** 创建时间 */

@@ -25,13 +25,17 @@ public class RaffleActivityDaoTest {
     @Test
     public void test() {
         RaffleActivityOrderPO raffleActivityOrderPO = new RaffleActivityOrderPO();
+        raffleActivityOrderPO.setSku(9011L);
+        raffleActivityOrderPO.setTotalCount(1);
+        raffleActivityOrderPO.setDayCount(1);
+        raffleActivityOrderPO.setMonthCount(1);
         raffleActivityOrderPO.setActivityId(100301L);
         raffleActivityOrderPO.setUserId("hengyuss");
         raffleActivityOrderPO.setActivityName("test_campaign");
         raffleActivityOrderPO.setStrategyId(100006L);
         raffleActivityOrderPO.setOrderId(RandomStringUtils.randomNumeric(12));
         raffleActivityOrderPO.setOrderTime(new Date());
-        raffleActivityOrderPO.setState("not_used");
+        raffleActivityOrderPO.setState("complete");
         raffleActivityOrderDao.insert(raffleActivityOrderPO);
     }
 
@@ -39,13 +43,17 @@ public class RaffleActivityDaoTest {
     public void test_random_insert() {
         for (int i = 0; i < 50; i++) {
             RaffleActivityOrderPO raffleActivityOrderPO = new RaffleActivityOrderPO();
+            raffleActivityOrderPO.setSku(9011L);
+            raffleActivityOrderPO.setTotalCount(1);
+            raffleActivityOrderPO.setDayCount(1);
+            raffleActivityOrderPO.setMonthCount(1);
             raffleActivityOrderPO.setActivityId(100301L);
             raffleActivityOrderPO.setUserId(easyRandom.nextObject(String.class));
             raffleActivityOrderPO.setActivityName("test_campaign");
             raffleActivityOrderPO.setStrategyId(100006L);
             raffleActivityOrderPO.setOrderId(RandomStringUtils.randomNumeric(12));
             raffleActivityOrderPO.setOrderTime(new Date());
-            raffleActivityOrderPO.setState("not_used");
+            raffleActivityOrderPO.setState("complete");
             raffleActivityOrderDao.insert(raffleActivityOrderPO);
         }
     }

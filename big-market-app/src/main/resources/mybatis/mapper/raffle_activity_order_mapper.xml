@@ -5,18 +5,22 @@
     <resultMap id="dataMap" type="com.hengyuss.infrastructure.dao.po.RaffleActivityOrderPO">
         <id column="id" property="id"/>
         <result column="user_id" property="userId"/>
+        <result column="sku" property="sku"/>
         <result column="activity_id" property="activityId"/>
         <result column="activity_name" property="activityName"/>
         <result column="strategy_id" property="strategyId"/>
         <result column="order_id" property="orderId"/>
         <result column="order_time" property="orderTime"/>
+        <result column="total_count" property="totalCount"/>
+        <result column="day_count" property="dayCount"/>
+        <result column="month_count" property="monthCount"/>
         <result column="state" property="state"/>
         <result column="create_time" property="createTime"/>
         <result column="update_time" property="updateTime"/>
     </resultMap>
 
     <sql id="baseColumnList">
-        id, user_id, activity_id, activity_name, strategy_id, order_id, order_time, state, create_time, update_time
+        id, user_id, sku, activity_id, activity_name, strategy_id, order_id, order_time, total_count, day_count, month_count, state, create_time, update_time
     </sql>
 
     <select id="queryByPrimaryId" resultMap="dataMap">
@@ -33,8 +37,8 @@
 
     <insert id="insert" parameterType="com.hengyuss.infrastructure.dao.po.RaffleActivityOrderPO"
             useGeneratedKeys="true" keyProperty="id" keyColumn="id">
-        insert into raffle_activity_order (user_id, activity_id, activity_name, strategy_id, order_id, order_time, state)
-        values (#{userId}, #{activityId}, #{activityName}, #{strategyId}, #{orderId}, #{orderTime}, #{state})
+        insert into raffle_activity_order (user_id, sku, activity_id, activity_name, strategy_id, order_id, order_time, total_count, day_count, month_count, state)
+        values (#{userId}, #{sku}, #{activityId}, #{activityName}, #{strategyId}, #{orderId}, #{orderTime}, #{totalCount}, #{dayCount}, #{monthCount}, coalesce(#{state}, 'complete'))
     </insert>
 
 </mapper>

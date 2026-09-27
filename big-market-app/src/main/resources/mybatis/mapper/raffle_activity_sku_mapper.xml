@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hengyuss.infrastructure.dao.IRaffleActivitySkuDao">
+
+    <resultMap id="dataMap" type="com.hengyuss.infrastructure.dao.po.RaffleActivitySkuPO">
+        <id column="id" property="id"/>
+        <result column="sku" property="sku"/>
+        <result column="activity_id" property="activityId"/>
+        <result column="activity_count_id" property="activityCountId"/>
+        <result column="stock_count" property="stockCount"/>
+        <result column="stock_count_surplus" property="stockCountSurplus"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="baseColumnList">
+        id, sku, activity_id, activity_count_id, stock_count, stock_count_surplus, create_time, update_time
+    </sql>
+
+    <select id="queryByPrimaryId" resultMap="dataMap">
+        select <include refid="baseColumnList"/>
+        from raffle_activity_sku
+        where id = #{id}
+    </select>
+
+    <select id="queryBySku" resultMap="dataMap">
+        select <include refid="baseColumnList"/>
+        from raffle_activity_sku
+        where sku = #{sku}
+    </select>
+
+    <insert id="insert" parameterType="com.hengyuss.infrastructure.dao.po.RaffleActivitySkuPO"
+            useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        insert into raffle_activity_sku (sku, activity_id, activity_count_id, stock_count, stock_count_surplus)
+        values (#{sku}, #{activityId}, #{activityCountId}, #{stockCount}, #{stockCountSurplus})
+    </insert>
+
+</mapper>

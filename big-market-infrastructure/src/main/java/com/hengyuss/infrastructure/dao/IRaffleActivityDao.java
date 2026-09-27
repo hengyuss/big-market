@@ -1,6 +1,5 @@
 package com.hengyuss.infrastructure.dao;
 
-import cn.bugstack.middleware.db.router.annotation.DBRouterStrategy;
 import com.hengyuss.infrastructure.dao.po.RaffleActivityPO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -9,7 +8,6 @@ import org.apache.ibatis.annotations.Param;
  * 抽奖活动表数据访问接口。
  */
 @Mapper
-@DBRouterStrategy(splitTable = true)
 public interface IRaffleActivityDao {
 
     RaffleActivityPO queryByPrimaryId(@Param("id") Long id);
