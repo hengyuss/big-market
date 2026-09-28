@@ -17,6 +17,8 @@ public interface IRaffleActivityOrderDao {
 
     RaffleActivityOrderPO queryByOrderId(@Param("orderId") String orderId);
 
+    RaffleActivityOrderPO queryByOutBusinessNo(@Param("outBusinessNo") String outBusinessNo);
+
     /** 新增记录，返回影响行数并回填自增ID。 */
     @DBRouter(key = "userId")
     int insert(RaffleActivityOrderPO po);

@@ -43,8 +43,11 @@ public class RaffleActivityOrderPO {
     /** 月次数 */
     private Integer monthCount;
 
-    /** 订单状态（complete） */
+    /** 订单状态（completed） */
     private String state;
+
+    /** 业务防重ID，由外部系统透传 */
+    private String outBusinessNo;
 
     /** 创建时间 */
     private Date createTime;

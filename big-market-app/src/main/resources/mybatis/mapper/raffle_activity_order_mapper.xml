@@ -15,12 +15,13 @@
         <result column="day_count" property="dayCount"/>
         <result column="month_count" property="monthCount"/>
         <result column="state" property="state"/>
+        <result column="out_business_no" property="outBusinessNo"/>
         <result column="create_time" property="createTime"/>
         <result column="update_time" property="updateTime"/>
     </resultMap>
 
     <sql id="baseColumnList">
-        id, user_id, sku, activity_id, activity_name, strategy_id, order_id, order_time, total_count, day_count, month_count, state, create_time, update_time
+        id, user_id, sku, activity_id, activity_name, strategy_id, order_id, order_time, total_count, day_count, month_count, state, out_business_no, create_time, update_time
     </sql>
 
     <select id="queryByPrimaryId" resultMap="dataMap">
@@ -35,10 +36,16 @@
         where order_id = #{orderId}
     </select>
 
+    <select id="queryByOutBusinessNo" resultMap="dataMap">
+        select <include refid="baseColumnList"/>
+        from raffle_activity_order
+        where out_business_no = #{outBusinessNo}
+    </select>
+
     <insert id="insert" parameterType="com.hengyuss.infrastructure.dao.po.RaffleActivityOrderPO"
             useGeneratedKeys="true" keyProperty="id" keyColumn="id">
-        insert into raffle_activity_order (user_id, sku, activity_id, activity_name, strategy_id, order_id, order_time, total_count, day_count, month_count, state)
-        values (#{userId}, #{sku}, #{activityId}, #{activityName}, #{strategyId}, #{orderId}, #{orderTime}, #{totalCount}, #{dayCount}, #{monthCount}, coalesce(#{state}, 'complete'))
+        insert into raffle_activity_order (user_id, sku, activity_id, activity_name, strategy_id, order_id, order_time, total_count, day_count, month_count, state, out_business_no)
+        values (#{userId}, #{sku}, #{activityId}, #{activityName}, #{strategyId}, #{orderId}, #{orderTime}, #{totalCount}, #{dayCount}, #{monthCount}, coalesce(#{state}, 'completed'), #{outBusinessNo})
     </insert>
 
 </mapper>

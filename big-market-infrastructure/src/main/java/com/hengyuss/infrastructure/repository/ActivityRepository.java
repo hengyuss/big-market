@@ -1,22 +1,27 @@
 package com.hengyuss.infrastructure.repository;
 
+import cn.bugstack.middleware.db.router.strategy.IDBRouterStrategy;
+import com.hengyuss.domain.activity.model.aggregate.CreateOrderAggregate;
 import com.hengyuss.domain.activity.model.entity.RaffleActivityCountEntity;
 import com.hengyuss.domain.activity.model.entity.RaffleActivityEntity;
+import com.hengyuss.domain.activity.model.entity.RaffleActivityOrderEntity;
 import com.hengyuss.domain.activity.model.entity.RaffleActivitySkuEntity;
 import com.hengyuss.domain.activity.model.valobj.ActivityStateVO;
 import com.hengyuss.domain.activity.repository.IRaffleActivityRepository;
-import com.hengyuss.infrastructure.dao.IRaffleActivityCountDao;
-import com.hengyuss.infrastructure.dao.IRaffleActivityDao;
-import com.hengyuss.infrastructure.dao.IRaffleActivitySkuDao;
-import com.hengyuss.infrastructure.dao.po.RaffleActivityCountPO;
-import com.hengyuss.infrastructure.dao.po.RaffleActivityPO;
-import com.hengyuss.infrastructure.dao.po.RaffleActivitySkuPO;
+import com.hengyuss.infrastructure.dao.*;
+import com.hengyuss.infrastructure.dao.po.*;
 import com.hengyuss.infrastructure.redis.IRedisService;
 import com.hengyuss.types.common.Constants;
+import com.hengyuss.types.enums.ResponseCode;
+import com.hengyuss.types.exception.AppException;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import javax.annotation.Resource;
 
+@Slf4j
 @Repository
 public class ActivityRepository implements IRaffleActivityRepository {
 
@@ -28,8 +33,14 @@ public class ActivityRepository implements IRaffleActivityRepository {
     private IRaffleActivitySkuDao raffleActivitySkuDao;
     @Resource
     private IRaffleActivityCountDao raffleActivityCountDao;
-
-
+    @Resource
+    private IRaffleActivityOrderDao raffleActivityOrderDao;
+    @Resource
+    private IRaffleActivityAccountDao raffleActivityAccountDao;
+    @Resource
+    private TransactionTemplate transactionTemplate;
+    @Resource
+    private IDBRouterStrategy dbRouter;
 
 
     @Override
@@ -83,4 +94,56 @@ public class ActivityRepository implements IRaffleActivityRepository {
         return activityCountEntity;
     }
 
+    @Override
+    public void doSaveOrder(CreateOrderAggregate createOrderAggregate) {
+        // 订单对象
+        RaffleActivityOrderEntity activityOrderEntity = createOrderAggregate.getActivityOrderEntity();
+        RaffleActivityOrderPO raffleActivityOrder = new RaffleActivityOrderPO();
+        raffleActivityOrder.setUserId(activityOrderEntity.getUserId());
+        raffleActivityOrder.setSku(activityOrderEntity.getSku());
+        raffleActivityOrder.setActivityId(activityOrderEntity.getActivityId());
+        raffleActivityOrder.setActivityName(activityOrderEntity.getActivityName());
+        raffleActivityOrder.setStrategyId(activityOrderEntity.getStrategyId());
+        raffleActivityOrder.setOrderId(activityOrderEntity.getOrderId());
+        raffleActivityOrder.setOrderTime(activityOrderEntity.getOrderTime());
+        raffleActivityOrder.setTotalCount(activityOrderEntity.getTotalCount());
+        raffleActivityOrder.setDayCount(activityOrderEntity.getDayCount());
+        raffleActivityOrder.setMonthCount(activityOrderEntity.getMonthCount());
+        raffleActivityOrder.setTotalCount(createOrderAggregate.getTotalCount());
+        raffleActivityOrder.setDayCount(createOrderAggregate.getDayCount());
+        raffleActivityOrder.setMonthCount(createOrderAggregate.getMonthCount());
+        raffleActivityOrder.setState(activityOrderEntity.getState().getCode());
+        raffleActivityOrder.setOutBusinessNo(activityOrderEntity.getOutBusinessNo());
+
+        // 账户对象
+        RaffleActivityAccountPO raffleActivityAccount = new RaffleActivityAccountPO();
+        raffleActivityAccount.setUserId(createOrderAggregate.getUserId());
+        raffleActivityAccount.setActivityId(createOrderAggregate.getActivityId());
+        raffleActivityAccount.setTotalCount(createOrderAggregate.getTotalCount());
+        raffleActivityAccount.setTotalCountSurplus(createOrderAggregate.getTotalCount());
+        raffleActivityAccount.setDayCount(createOrderAggregate.getDayCount());
+        raffleActivityAccount.setDayCountSurplus(createOrderAggregate.getDayCount());
+        raffleActivityAccount.setMonthCount(createOrderAggregate.getMonthCount());
+        raffleActivityAccount.setMonthCountSurplus(createOrderAggregate.getMonthCount());
+
+        String userId = createOrderAggregate.getUserId();
+        dbRouter.doRouter(userId);
+        transactionTemplate.execute(status -> {
+            try {
+                raffleActivityOrderDao.insert(raffleActivityOrder);
+                int updated = raffleActivityAccountDao.updateAccountQuota(raffleActivityAccount);
+                if (updated == 0) {
+                    raffleActivityAccountDao.insert(raffleActivityAccount);
+                }
+                return 1;
+            } catch (DuplicateKeyException e) {
+                status.setRollbackOnly();
+                log.error("写入订单记录，唯一索引冲突 userId: {} activityId: {} sku: {}", activityOrderEntity.getUserId(), activityOrderEntity.getActivityId(), activityOrderEntity.getSku(), e);
+                throw new AppException(ResponseCode.INDEX_DUP.getCode());
+
+            } finally {
+                dbRouter.clear();
+            }
+        });
+    }
 }

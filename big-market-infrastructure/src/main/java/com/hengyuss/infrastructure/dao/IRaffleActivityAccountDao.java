@@ -19,4 +19,8 @@ public interface IRaffleActivityAccountDao {
     @DBRouter(key = "userId")
     int insert(RaffleActivityAccountPO po);
 
+    /** 累加账户总额度和剩余额度。 */
+    @DBRouter(key = "userId")
+    int updateAccountQuota(RaffleActivityAccountPO po);
+
 }

@@ -38,4 +38,17 @@
         values (#{userId}, #{activityId}, #{totalCount}, #{totalCountSurplus}, #{dayCount}, #{dayCountSurplus}, #{monthCount}, #{monthCountSurplus})
     </insert>
 
+    <update id="updateAccountQuota" parameterType="com.hengyuss.infrastructure.dao.po.RaffleActivityAccountPO">
+        update raffle_activity_account
+        set total_count = total_count + #{totalCount},
+            total_count_surplus = total_count_surplus + #{totalCountSurplus},
+            day_count = day_count + #{dayCount},
+            day_count_surplus = day_count_surplus + #{dayCountSurplus},
+            month_count = month_count + #{monthCount},
+            month_count_surplus = month_count_surplus + #{monthCountSurplus},
+            update_time = current_timestamp
+        where user_id = #{userId}
+          and activity_id = #{activityId}
+    </update>
+
 </mapper>

@@ -35,7 +35,8 @@ public class RaffleActivityDaoTest {
         raffleActivityOrderPO.setStrategyId(100006L);
         raffleActivityOrderPO.setOrderId(RandomStringUtils.randomNumeric(12));
         raffleActivityOrderPO.setOrderTime(new Date());
-        raffleActivityOrderPO.setState("complete");
+        raffleActivityOrderPO.setState("completed");
+        raffleActivityOrderPO.setOutBusinessNo(RandomStringUtils.randomNumeric(12));
         raffleActivityOrderDao.insert(raffleActivityOrderPO);
     }
 
@@ -53,7 +54,8 @@ public class RaffleActivityDaoTest {
             raffleActivityOrderPO.setStrategyId(100006L);
             raffleActivityOrderPO.setOrderId(RandomStringUtils.randomNumeric(12));
             raffleActivityOrderPO.setOrderTime(new Date());
-            raffleActivityOrderPO.setState("complete");
+            raffleActivityOrderPO.setState("completed");
+            raffleActivityOrderPO.setOutBusinessNo(RandomStringUtils.randomNumeric(12));
             raffleActivityOrderDao.insert(raffleActivityOrderPO);
         }
     }

@@ -1,13 +1,55 @@
 package com.hengyuss.domain.activity.service;
 
+import com.hengyuss.domain.activity.model.aggregate.CreateOrderAggregate;
+import com.hengyuss.domain.activity.model.entity.*;
+import com.hengyuss.domain.activity.model.valobj.OrderStateVO;
 import com.hengyuss.domain.activity.repository.IRaffleActivityRepository;
+import com.hengyuss.domain.activity.service.rule.chain.factory.RaffleActivityChainFactory;
+import org.apache.commons.lang3.RandomStringUtils;
 import org.springframework.stereotype.Service;
+
+import java.util.Date;
 
 @Service
 public class RaffleActivityService extends AbstractRaffleActivity {
 
-    public RaffleActivityService(IRaffleActivityRepository activityRepository) {
-        super(activityRepository);
+
+
+    public RaffleActivityService(IRaffleActivityRepository activityRepository, RaffleActivityChainFactory factory) {
+        super(activityRepository, factory);
     }
 
+    @Override
+    protected void doSaveOrder(CreateOrderAggregate createOrderAggregate) {
+        activityRepository.doSaveOrder(createOrderAggregate);
+    }
+
+    @Override
+    protected CreateOrderAggregate buildOrderAggregate(RaffleActivityShopCartEntity activityShopCartEntity, RaffleActivitySkuEntity activitySkuEntity, RaffleActivityEntity activityEntity, RaffleActivityCountEntity activityCountEntity) {
+        // 订单实体对象
+        RaffleActivityOrderEntity activityOrderEntity = new RaffleActivityOrderEntity();
+        activityOrderEntity.setUserId(activityShopCartEntity.getUserId());
+        activityOrderEntity.setSku(activityShopCartEntity.getSku());
+        activityOrderEntity.setActivityId(activityEntity.getActivityId());
+        activityOrderEntity.setActivityName(activityEntity.getActivityName());
+        activityOrderEntity.setStrategyId(activityEntity.getStrategyId());
+        // 公司里一般会有专门的雪花算法UUID服务，我们这里直接生成个12位就可以了。
+        activityOrderEntity.setOrderId(RandomStringUtils.randomNumeric(12));
+        activityOrderEntity.setOrderTime(new Date());
+        activityOrderEntity.setTotalCount(activityCountEntity.getTotalCount());
+        activityOrderEntity.setDayCount(activityCountEntity.getDayCount());
+        activityOrderEntity.setMonthCount(activityCountEntity.getMonthCount());
+        activityOrderEntity.setState(OrderStateVO.completed);
+        activityOrderEntity.setOutBusinessNo(activityShopCartEntity.getOutBusinessNo());
+
+        // 构建聚合对象
+        return CreateOrderAggregate.builder()
+                .userId(activityShopCartEntity.getUserId())
+                .activityId(activitySkuEntity.getActivityId())
+                .totalCount(activityCountEntity.getTotalCount())
+                .dayCount(activityCountEntity.getDayCount())
+                .monthCount(activityCountEntity.getMonthCount())
+                .activityOrderEntity(activityOrderEntity)
+                .build();
+    }
 }

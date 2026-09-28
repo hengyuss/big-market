@@ -14,5 +14,7 @@ public class RaffleActivityShopCartEntity {
     private String userId;
     /** 商品SKU - activity + activity count */
     private Long sku;
+    /** 业务防重ID，由外部系统透传 */
+    private String outBusinessNo;
 
 }
