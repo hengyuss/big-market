@@ -17,4 +17,7 @@ public interface IRaffleActivitySkuDao {
     /** 新增记录，返回影响行数并回填自增ID。 */
     int insert(RaffleActivitySkuPO po);
 
+    void updateActivitySkuStock(Long sku);
+
+    void clearActivitySkuStock(Long sku);
 }

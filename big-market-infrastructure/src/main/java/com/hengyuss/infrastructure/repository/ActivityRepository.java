@@ -1,25 +1,32 @@
 package com.hengyuss.infrastructure.repository;
 
 import cn.bugstack.middleware.db.router.strategy.IDBRouterStrategy;
+import com.hengyuss.domain.activity.event.ActivitySkuStockZeroMessageEvent;
 import com.hengyuss.domain.activity.model.aggregate.CreateOrderAggregate;
 import com.hengyuss.domain.activity.model.entity.RaffleActivityCountEntity;
 import com.hengyuss.domain.activity.model.entity.RaffleActivityEntity;
 import com.hengyuss.domain.activity.model.entity.RaffleActivityOrderEntity;
 import com.hengyuss.domain.activity.model.entity.RaffleActivitySkuEntity;
+import com.hengyuss.domain.activity.model.valobj.ActivitySkuStockKeyVO;
 import com.hengyuss.domain.activity.model.valobj.ActivityStateVO;
 import com.hengyuss.domain.activity.repository.IRaffleActivityRepository;
 import com.hengyuss.infrastructure.dao.*;
 import com.hengyuss.infrastructure.dao.po.*;
+import com.hengyuss.infrastructure.event.EventPublisher;
 import com.hengyuss.infrastructure.redis.IRedisService;
 import com.hengyuss.types.common.Constants;
 import com.hengyuss.types.enums.ResponseCode;
 import com.hengyuss.types.exception.AppException;
 import lombok.extern.slf4j.Slf4j;
+import org.redisson.api.RBlockingQueue;
+import org.redisson.api.RDelayedQueue;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import javax.annotation.Resource;
+import java.util.Date;
+import java.util.concurrent.TimeUnit;
 
 @Slf4j
 @Repository
@@ -41,6 +48,11 @@ public class ActivityRepository implements IRaffleActivityRepository {
     private TransactionTemplate transactionTemplate;
     @Resource
     private IDBRouterStrategy dbRouter;
+    @Resource
+    private EventPublisher eventPublisher;
+    @Resource
+    private ActivitySkuStockZeroMessageEvent activitySkuStockZeroMessageEvent;
+
 
 
     @Override
@@ -146,4 +158,65 @@ public class ActivityRepository implements IRaffleActivityRepository {
             }
         });
     }
+
+    @Override
+    public void cacheActivitySkuStockCount(String cacheKey, Integer stockCount) {
+        if (redisService.isExists(cacheKey)) return;
+        redisService.setAtomicLong(cacheKey, stockCount);
+    }
+
+    @Override
+    public boolean subtractionActivitySkuStock(Long sku, String cacheKey, Date endDateTime) {
+        long surplus = redisService.decr(cacheKey);
+        if (surplus == 0){
+            eventPublisher.publish(activitySkuStockZeroMessageEvent.topic(), activitySkuStockZeroMessageEvent.buildEventMessage(sku));
+            return true;
+        } else if (surplus < 0){
+            redisService.setAtomicLong(cacheKey, 0);
+            return false;
+        }
+
+        String lockKey = cacheKey + Constants.UNDERLINE + surplus;
+        long expireMills = endDateTime.getTime() - System.currentTimeMillis() + TimeUnit.DAYS.toMillis(1);
+        Boolean lock = redisService.setNX(lockKey, expireMills, TimeUnit.MILLISECONDS);
+        if (!lock) {
+            log.info("活动sku库存加锁失败 {}", lockKey);
+        }
+        return lock;
+    }
+
+    @Override
+    public void activitySkuStockConsumeSendQueue(ActivitySkuStockKeyVO activitySkuStockKeyVO) {
+        String cacheKey = Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_KEY;
+        RBlockingQueue<ActivitySkuStockKeyVO> blockingQueue = redisService.getBlockingQueue(cacheKey);
+        RDelayedQueue<ActivitySkuStockKeyVO> delayedQueue = redisService.getDelayedQueue(blockingQueue);
+        delayedQueue.offer(activitySkuStockKeyVO, 3, TimeUnit.SECONDS);
+    }
+
+    @Override
+    public ActivitySkuStockKeyVO takeQueueValue() {
+        String cacheKey = Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_KEY;
+        RBlockingQueue<ActivitySkuStockKeyVO> destinationQueue = redisService.getBlockingQueue(cacheKey);
+        return destinationQueue.poll();
+    }
+
+    @Override
+    public void clearQueueValue() {
+        String cacheKey = Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_KEY;
+        RBlockingQueue<ActivitySkuStockKeyVO> destinationQueue = redisService.getBlockingQueue(cacheKey);
+        RDelayedQueue<ActivitySkuStockKeyVO> delayedQueue = redisService.getDelayedQueue(destinationQueue);
+        delayedQueue.clear();
+        destinationQueue.clear();
+    }
+
+    @Override
+    public void updateActivitySkuStock(Long sku) {
+        raffleActivitySkuDao.updateActivitySkuStock(sku);
+    }
+
+    @Override
+    public void clearActivitySkuStock(Long sku) {
+        raffleActivitySkuDao.clearActivitySkuStock(sku);
+    }
+
 }

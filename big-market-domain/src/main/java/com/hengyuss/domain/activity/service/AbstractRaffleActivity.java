@@ -24,7 +24,7 @@ public abstract class AbstractRaffleActivity implements IRaffleOrder{
 
 
     @Override
-    public RaffleActivityOrderEntity createRaffleActivityOrder(RaffleActivityShopCartEntity activityShopCartEntity) {
+    public String createRaffleActivityOrder(RaffleActivityShopCartEntity activityShopCartEntity) {
         RaffleActivitySkuEntity activitySkuEntity = activityRepository.queryActivitySku(activityShopCartEntity.getSku());
         RaffleActivityEntity activityEntity = activityRepository.queryRaffleActivityByActivityId(activitySkuEntity.getActivityId());
         RaffleActivityCountEntity activityCountEntity = activityRepository.queryRaffleActivityCountByActivityCountId(activitySkuEntity.getActivityCountId());
@@ -37,7 +37,7 @@ public abstract class AbstractRaffleActivity implements IRaffleOrder{
 
         log.info("查询结果：{} {} {}", JSON.toJSONString(activitySkuEntity), JSON.toJSONString(activityEntity), JSON.toJSONString(activityCountEntity));
 
-        return RaffleActivityOrderEntity.builder().build();
+        return createOrderAggregate.getActivityOrderEntity().getOrderId();
 
     }
 

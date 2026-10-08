@@ -5,7 +5,7 @@ import com.hengyuss.domain.activity.model.entity.RaffleActivityShopCartEntity;
 
 public interface IRaffleOrder {
 
-    RaffleActivityOrderEntity createRaffleActivityOrder(RaffleActivityShopCartEntity activityShopCartEntity);
+    String createRaffleActivityOrder(RaffleActivityShopCartEntity activityShopCartEntity);
 
 
 }

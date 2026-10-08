@@ -34,7 +34,8 @@ public class RaffleActivityChainFactory {
     public enum RaffleActivityChainType {
         DATE_VERIFY("raffle_activity_date_verify", "活动日期校验"),
         STATE_VERIFY("raffle_activity_state_verify", "活动状态校验"),
-        STOCK_VERIFY("raffle_activity_stock_verify", "SKU库存校验");
+        STOCK_VERIFY("raffle_activity_stock_verify", "SKU库存校验"),
+        STOCK_DEDUCTION("raffle_activity_stock_deduction", "SKU库存扣减");
 
         private final String code;
         private final String info;

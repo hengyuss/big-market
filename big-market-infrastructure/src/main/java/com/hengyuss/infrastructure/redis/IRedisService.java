@@ -3,6 +3,8 @@ package com.hengyuss.infrastructure.redis;
 
 import org.redisson.api.*;
 
+import java.util.concurrent.TimeUnit;
+
 /**
  * Redis 服务
  *
@@ -251,5 +253,9 @@ public interface IRedisService {
 
     void setAtomicLong(String cacheKey, Long awardCount);
 
+    void setAtomicLong(String cacheKey, Integer awardCount);
+
     Boolean setNX(String lockKey);
+
+    Boolean setNX(String lockKey, long expireMills, TimeUnit timeUnit);
 }

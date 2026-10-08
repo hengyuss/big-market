@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
 import java.time.Duration;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Redis 服务 - Redisson
@@ -167,8 +168,18 @@ public class RedissonService implements IRedisService {
     }
 
     @Override
+    public void setAtomicLong(String cacheKey, Integer awardCount) {
+        redissonClient.getAtomicLong(cacheKey).set(Long.valueOf(awardCount));
+    }
+
+    @Override
     public Boolean setNX(String lockKey) {
         return redissonClient.getBucket(lockKey).trySet("lock");
+    }
+
+    @Override
+    public Boolean setNX(String lockKey, long expireMills, TimeUnit timeUnit) {
+        return redissonClient.getBucket(lockKey).trySet("lock", expireMills, timeUnit);
     }
 
 }

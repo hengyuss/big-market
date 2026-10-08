@@ -6,6 +6,6 @@ import com.hengyuss.domain.activity.model.entity.RaffleActivitySkuEntity;
 
 public interface IRaffleActivityChain extends IRaffleActivityChainArmory{
 
-    void execute(RaffleActivitySkuEntity skuEntity, RaffleActivityEntity activityEntity, RaffleActivityCountEntity activityCountEntity);
+    boolean execute(RaffleActivitySkuEntity skuEntity, RaffleActivityEntity activityEntity, RaffleActivityCountEntity activityCountEntity);
 
 }

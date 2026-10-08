@@ -2,6 +2,7 @@ package com.hengyuss.domain.activity.service;
 
 import com.hengyuss.domain.activity.model.aggregate.CreateOrderAggregate;
 import com.hengyuss.domain.activity.model.entity.*;
+import com.hengyuss.domain.activity.model.valobj.ActivitySkuStockKeyVO;
 import com.hengyuss.domain.activity.model.valobj.OrderStateVO;
 import com.hengyuss.domain.activity.repository.IRaffleActivityRepository;
 import com.hengyuss.domain.activity.service.rule.chain.factory.RaffleActivityChainFactory;
@@ -11,7 +12,8 @@ import org.springframework.stereotype.Service;
 import java.util.Date;
 
 @Service
-public class RaffleActivityService extends AbstractRaffleActivity {
+public class RaffleActivityService extends AbstractRaffleActivity implements ISkuStock{
+
 
 
 
@@ -51,5 +53,25 @@ public class RaffleActivityService extends AbstractRaffleActivity {
                 .monthCount(activityCountEntity.getMonthCount())
                 .activityOrderEntity(activityOrderEntity)
                 .build();
+    }
+
+    @Override
+    public ActivitySkuStockKeyVO takeQueueValue() throws InterruptedException {
+        return activityRepository.takeQueueValue();
+    }
+
+    @Override
+    public void clearQueueValue() {
+        activityRepository.clearQueueValue();
+    }
+
+    @Override
+    public void updateActivitySkuStock(Long sku) {
+        activityRepository.updateActivitySkuStock(sku);
+    }
+
+    @Override
+    public void clearActivitySkuStock(Long sku) {
+        activityRepository.clearActivitySkuStock(sku);
     }
 }
