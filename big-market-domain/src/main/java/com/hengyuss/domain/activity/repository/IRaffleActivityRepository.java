@@ -1,9 +1,8 @@
 package com.hengyuss.domain.activity.repository;
 
-import com.hengyuss.domain.activity.model.aggregate.CreateOrderAggregate;
-import com.hengyuss.domain.activity.model.entity.RaffleActivityCountEntity;
-import com.hengyuss.domain.activity.model.entity.RaffleActivityEntity;
-import com.hengyuss.domain.activity.model.entity.RaffleActivitySkuEntity;
+import com.hengyuss.domain.activity.model.aggregate.CreatePartakeOrderAggregate;
+import com.hengyuss.domain.activity.model.aggregate.CreateQuotaOrderAggregate;
+import com.hengyuss.domain.activity.model.entity.*;
 import com.hengyuss.domain.activity.model.valobj.ActivitySkuStockKeyVO;
 
 import java.util.Date;
@@ -16,7 +15,7 @@ public interface IRaffleActivityRepository {
 
     RaffleActivityCountEntity queryRaffleActivityCountByActivityCountId(Long activityCountId);
 
-    void doSaveOrder(CreateOrderAggregate createOrderAggregate);
+    void doSaveOrder(CreateQuotaOrderAggregate createQuotaOrderAggregate);
 
     void cacheActivitySkuStockCount(String cacheKey, Integer stockCount);
 
@@ -31,4 +30,14 @@ public interface IRaffleActivityRepository {
     void updateActivitySkuStock(Long sku);
 
     void clearActivitySkuStock(Long sku);
+
+    void saveCreatePartakeOrderAggregate(CreatePartakeOrderAggregate createPartakeOrderAggregate);
+
+    UserRaffleOrderEntity queryNoUsedRaffleOrder(PartakeRaffleActivityEntity partakeRaffleActivityEntity);
+
+    RaffleActivityAccountEntity queryRaffleActivityAccountByUserId(String userId, Long activityId);
+
+    RaffleActivityAccountMonthEntity queryActivityAccountMonthByUserId(String userId, Long activityId, String month);
+
+    RaffleActivityAccountDayEntity queryActivityAccountDayByUserId(String userId, Long activityId, String day);
 }

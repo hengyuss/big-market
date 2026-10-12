@@ -1,6 +1,6 @@
-package com.hengyuss.domain.activity.service.rule.chain.factory;
+package com.hengyuss.domain.activity.service.quota.rule.chain.factory;
 
-import com.hengyuss.domain.activity.service.rule.chain.IRaffleActivityChain;
+import com.hengyuss.domain.activity.service.quota.rule.chain.IRaffleActivityChain;
 import org.springframework.stereotype.Service;
 
 import java.util.Map;

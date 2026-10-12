@@ -1,33 +1,34 @@
-package com.hengyuss.domain.activity.service;
+package com.hengyuss.domain.activity.service.quota;
 
-import com.hengyuss.domain.activity.model.aggregate.CreateOrderAggregate;
+import com.hengyuss.domain.activity.model.aggregate.CreateQuotaOrderAggregate;
 import com.hengyuss.domain.activity.model.entity.*;
 import com.hengyuss.domain.activity.model.valobj.ActivitySkuStockKeyVO;
 import com.hengyuss.domain.activity.model.valobj.OrderStateVO;
 import com.hengyuss.domain.activity.repository.IRaffleActivityRepository;
-import com.hengyuss.domain.activity.service.rule.chain.factory.RaffleActivityChainFactory;
+import com.hengyuss.domain.activity.service.IRaffleActivitySkuStock;
+import com.hengyuss.domain.activity.service.quota.rule.chain.factory.RaffleActivityChainFactory;
 import org.apache.commons.lang3.RandomStringUtils;
 import org.springframework.stereotype.Service;
 
 import java.util.Date;
 
 @Service
-public class RaffleActivityService extends AbstractRaffleActivity implements ISkuStock{
+public class RaffleActivityCountQuotaService extends AbstractRaffleActivityCountQuota implements IRaffleActivitySkuStock {
 
 
 
 
-    public RaffleActivityService(IRaffleActivityRepository activityRepository, RaffleActivityChainFactory factory) {
+    public RaffleActivityCountQuotaService(IRaffleActivityRepository activityRepository, RaffleActivityChainFactory factory) {
         super(activityRepository, factory);
     }
 
     @Override
-    protected void doSaveOrder(CreateOrderAggregate createOrderAggregate) {
-        activityRepository.doSaveOrder(createOrderAggregate);
+    protected void doSaveOrder(CreateQuotaOrderAggregate createQuotaOrderAggregate) {
+        activityRepository.doSaveOrder(createQuotaOrderAggregate);
     }
 
     @Override
-    protected CreateOrderAggregate buildOrderAggregate(RaffleActivityShopCartEntity activityShopCartEntity, RaffleActivitySkuEntity activitySkuEntity, RaffleActivityEntity activityEntity, RaffleActivityCountEntity activityCountEntity) {
+    protected CreateQuotaOrderAggregate buildOrderAggregate(RaffleActivityShopCartEntity activityShopCartEntity, RaffleActivitySkuEntity activitySkuEntity, RaffleActivityEntity activityEntity, RaffleActivityCountEntity activityCountEntity) {
         // 订单实体对象
         RaffleActivityOrderEntity activityOrderEntity = new RaffleActivityOrderEntity();
         activityOrderEntity.setUserId(activityShopCartEntity.getUserId());
@@ -45,7 +46,7 @@ public class RaffleActivityService extends AbstractRaffleActivity implements ISk
         activityOrderEntity.setOutBusinessNo(activityShopCartEntity.getOutBusinessNo());
 
         // 构建聚合对象
-        return CreateOrderAggregate.builder()
+        return CreateQuotaOrderAggregate.builder()
                 .userId(activityShopCartEntity.getUserId())
                 .activityId(activitySkuEntity.getActivityId())
                 .totalCount(activityCountEntity.getTotalCount())

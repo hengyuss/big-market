@@ -1,9 +1,7 @@
 package com.hengyuss.test.domain.activity;
 
-import com.alibaba.fastjson.JSON;
-import com.hengyuss.domain.activity.model.entity.RaffleActivityOrderEntity;
 import com.hengyuss.domain.activity.model.entity.RaffleActivityShopCartEntity;
-import com.hengyuss.domain.activity.service.IRaffleOrder;
+import com.hengyuss.domain.activity.service.IRaffleActivityCountQuotaService;
 import com.hengyuss.domain.activity.service.armory.IActivityArmory;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.Before;
@@ -20,7 +18,7 @@ import javax.annotation.Resource;
 public class RaffleOrderTest {
 
     @Resource
-    private IRaffleOrder raffleOrder;
+    private IRaffleActivityCountQuotaService raffleOrder;
     @Resource
     private IActivityArmory activityArmory;
 

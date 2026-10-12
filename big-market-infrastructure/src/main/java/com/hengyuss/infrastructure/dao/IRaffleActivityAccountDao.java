@@ -1,6 +1,7 @@
 package com.hengyuss.infrastructure.dao;
 
 import cn.bugstack.middleware.db.router.annotation.DBRouter;
+import com.hengyuss.domain.activity.model.entity.RaffleActivityAccountEntity;
 import com.hengyuss.infrastructure.dao.po.RaffleActivityAccountPO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -23,4 +24,12 @@ public interface IRaffleActivityAccountDao {
     @DBRouter(key = "userId")
     int updateAccountQuota(RaffleActivityAccountPO po);
 
+    @DBRouter
+    RaffleActivityAccountPO queryActivityAccountByUserId(RaffleActivityAccountPO raffleActivityAccountReq);
+
+    void updateActivityAccountMonthSurplusImageQuota(RaffleActivityAccountPO build);
+
+    void updateActivityAccountDaySurplusImageQuota(RaffleActivityAccountPO build);
+
+    int updateActivityAccountSubtractionQuota(RaffleActivityAccountEntity build);
 }

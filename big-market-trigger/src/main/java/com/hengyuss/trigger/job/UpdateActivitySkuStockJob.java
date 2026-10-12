@@ -1,7 +1,7 @@
 package com.hengyuss.trigger.job;
 
 import com.hengyuss.domain.activity.model.valobj.ActivitySkuStockKeyVO;
-import com.hengyuss.domain.activity.service.ISkuStock;
+import com.hengyuss.domain.activity.service.IRaffleActivitySkuStock;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -12,7 +12,7 @@ import javax.annotation.Resource;
 @Component()
 public class UpdateActivitySkuStockJob {
     @Resource
-    private ISkuStock skuStock;
+    private IRaffleActivitySkuStock skuStock;
 
     @Scheduled(cron = "0/5 * * * * ?")
     public void exec() {

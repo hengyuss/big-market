@@ -1,6 +1,9 @@
 package com.hengyuss.infrastructure.dao.po;
 
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.util.Date;
 
@@ -8,6 +11,9 @@ import java.util.Date;
  * 抽奖活动账户表持久化对象，对应表 raffle_activity_account。
  */
 @Data
+@AllArgsConstructor
+@NoArgsConstructor
+@Builder
 public class RaffleActivityAccountPO {
 
     /** 自增ID */

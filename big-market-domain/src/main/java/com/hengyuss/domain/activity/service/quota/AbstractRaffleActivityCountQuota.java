@@ -1,22 +1,23 @@
-package com.hengyuss.domain.activity.service;
+package com.hengyuss.domain.activity.service.quota;
 
 import com.alibaba.fastjson.JSON;
-import com.hengyuss.domain.activity.model.aggregate.CreateOrderAggregate;
+import com.hengyuss.domain.activity.model.aggregate.CreateQuotaOrderAggregate;
 import com.hengyuss.domain.activity.model.entity.*;
 import com.hengyuss.domain.activity.repository.IRaffleActivityRepository;
-import com.hengyuss.domain.activity.service.rule.chain.IRaffleActivityChain;
-import com.hengyuss.domain.activity.service.rule.chain.factory.RaffleActivityChainFactory;
+import com.hengyuss.domain.activity.service.IRaffleActivityCountQuotaService;
+import com.hengyuss.domain.activity.service.quota.rule.chain.IRaffleActivityChain;
+import com.hengyuss.domain.activity.service.quota.rule.chain.factory.RaffleActivityChainFactory;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
-public abstract class AbstractRaffleActivity implements IRaffleOrder{
+public abstract class AbstractRaffleActivityCountQuota implements IRaffleActivityCountQuotaService {
 
 
     protected IRaffleActivityRepository activityRepository;
 
     protected RaffleActivityChainFactory raffleActivityChainFactory;
 
-    public AbstractRaffleActivity(IRaffleActivityRepository activityRepository, RaffleActivityChainFactory factory) {
+    public AbstractRaffleActivityCountQuota(IRaffleActivityRepository activityRepository, RaffleActivityChainFactory factory) {
         this.raffleActivityChainFactory = factory;
         this.activityRepository = activityRepository;
     }
@@ -31,18 +32,18 @@ public abstract class AbstractRaffleActivity implements IRaffleOrder{
         IRaffleActivityChain chain = raffleActivityChainFactory.openChain();
         chain.execute(activitySkuEntity, activityEntity, activityCountEntity);
 
-        CreateOrderAggregate createOrderAggregate = buildOrderAggregate(activityShopCartEntity, activitySkuEntity, activityEntity, activityCountEntity);
+        CreateQuotaOrderAggregate createQuotaOrderAggregate = buildOrderAggregate(activityShopCartEntity, activitySkuEntity, activityEntity, activityCountEntity);
 
-        doSaveOrder(createOrderAggregate);
+        doSaveOrder(createQuotaOrderAggregate);
 
         log.info("查询结果：{} {} {}", JSON.toJSONString(activitySkuEntity), JSON.toJSONString(activityEntity), JSON.toJSONString(activityCountEntity));
 
-        return createOrderAggregate.getActivityOrderEntity().getOrderId();
+        return createQuotaOrderAggregate.getActivityOrderEntity().getOrderId();
 
     }
 
-    protected abstract void doSaveOrder(CreateOrderAggregate createOrderAggregate);
+    protected abstract void doSaveOrder(CreateQuotaOrderAggregate createQuotaOrderAggregate);
 
-    protected abstract CreateOrderAggregate buildOrderAggregate(RaffleActivityShopCartEntity activityShopCartEntity, RaffleActivitySkuEntity activitySkuEntity, RaffleActivityEntity activityEntity, RaffleActivityCountEntity activityCountEntity);
+    protected abstract CreateQuotaOrderAggregate buildOrderAggregate(RaffleActivityShopCartEntity activityShopCartEntity, RaffleActivitySkuEntity activitySkuEntity, RaffleActivityEntity activityEntity, RaffleActivityCountEntity activityCountEntity);
 
 }

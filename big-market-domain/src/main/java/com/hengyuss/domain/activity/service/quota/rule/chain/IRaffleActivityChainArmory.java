@@ -1,4 +1,4 @@
-package com.hengyuss.domain.activity.service.rule.chain;
+package com.hengyuss.domain.activity.service.quota.rule.chain;
 
 public interface IRaffleActivityChainArmory {
 

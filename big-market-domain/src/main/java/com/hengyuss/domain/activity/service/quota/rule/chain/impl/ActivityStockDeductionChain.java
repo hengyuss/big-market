@@ -1,4 +1,4 @@
-package com.hengyuss.domain.activity.service.rule.chain.impl;
+package com.hengyuss.domain.activity.service.quota.rule.chain.impl;
 
 import com.hengyuss.domain.activity.model.entity.RaffleActivityCountEntity;
 import com.hengyuss.domain.activity.model.entity.RaffleActivityEntity;

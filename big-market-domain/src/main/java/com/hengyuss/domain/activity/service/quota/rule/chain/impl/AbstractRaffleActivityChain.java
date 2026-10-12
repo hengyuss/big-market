@@ -1,6 +1,6 @@
-package com.hengyuss.domain.activity.service.rule.chain.impl;
+package com.hengyuss.domain.activity.service.quota.rule.chain.impl;
 
-import com.hengyuss.domain.activity.service.rule.chain.IRaffleActivityChain;
+import com.hengyuss.domain.activity.service.quota.rule.chain.IRaffleActivityChain;
 
 public abstract class AbstractRaffleActivityChain implements IRaffleActivityChain {
 
