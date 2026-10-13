@@ -27,4 +27,24 @@
         values (#{topic}, #{message}, #{state})
     </insert>
 
+    <update id="updateTaskSendMessageCompleted"
+            parameterType="com.hengyuss.infrastructure.dao.po.TaskPO">
+        update task
+        set state = 'completed', update_time = now()
+        where user_id = #{userId} and message_id = #{messageId}
+    </update>
+
+    <update id="updateTaskSendMessageFail" parameterType="com.hengyuss.infrastructure.dao.po.TaskPO">
+        update task
+        set state = 'fail', update_time = now()
+        where user_id = #{userId} and message_id = #{messageId}
+    </update>
+
+    <select id="queryNoSendMessageTaskList" resultMap="dataMap">
+        select user_id, topic, message_id, message
+        from task
+        where state = 'fail' or (state = 'create' and now() - update_time > 6)
+        limit 10
+    </select>
+
 </mapper>

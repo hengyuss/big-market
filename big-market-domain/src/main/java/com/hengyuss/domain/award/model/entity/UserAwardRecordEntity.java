@@ -1,5 +1,6 @@
-package com.hengyuss.domain.activity.model.entity;
+package com.hengyuss.domain.award.model.entity;
 
+import com.hengyuss.domain.award.model.valobj.AwardStateVO;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -38,6 +39,6 @@ public class UserAwardRecordEntity {
     private Date awardTime;
 
     /** 奖品状态：create、completed */
-    private String awardState;
+    private AwardStateVO awardState;
 
 }

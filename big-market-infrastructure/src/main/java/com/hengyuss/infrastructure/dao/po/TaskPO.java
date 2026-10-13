@@ -13,6 +13,10 @@ public class TaskPO {
     /** 自增ID */
     private Long id;
 
+    private String userId;
+
+    private String messageId;
+
     /** 消息主题 */
     private String topic;
 
