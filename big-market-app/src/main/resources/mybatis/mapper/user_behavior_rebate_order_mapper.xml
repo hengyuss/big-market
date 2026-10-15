@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hengyuss.infrastructure.dao.IUserBehaviorRebateOrderDao">
+
+    <resultMap id="dataMap" type="com.hengyuss.infrastructure.dao.po.UserBehaviorRebateOrderPO">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="order_id" property="orderId"/>
+        <result column="behavior_type" property="behaviorType"/>
+        <result column="rebate_desc" property="rebateDesc"/>
+        <result column="rebate_type" property="rebateType"/>
+        <result column="rebate_config" property="rebateConfig"/>
+        <result column="biz_id" property="bizId"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="baseColumnList">
+        id, user_id, order_id, behavior_type, rebate_desc, rebate_type,
+        rebate_config, biz_id, create_time, update_time
+    </sql>
+
+    <insert id="insert" parameterType="com.hengyuss.infrastructure.dao.po.UserBehaviorRebateOrderPO"
+            useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        insert into user_behavior_rebate_order
+            (user_id, order_id, behavior_type, rebate_desc, rebate_type, rebate_config, biz_id)
+        values
+            (#{userId}, #{orderId}, #{behaviorType}, #{rebateDesc}, #{rebateType}, #{rebateConfig}, #{bizId})
+    </insert>
+
+    <select id="queryByOrderId"
+            parameterType="com.hengyuss.infrastructure.dao.po.UserBehaviorRebateOrderPO"
+            resultMap="dataMap">
+        select <include refid="baseColumnList"/>
+        from user_behavior_rebate_order
+        where user_id = #{userId}
+          and order_id = #{orderId}
+        limit 1
+    </select>
+
+    <select id="queryByBizId"
+            parameterType="com.hengyuss.infrastructure.dao.po.UserBehaviorRebateOrderPO"
+            resultMap="dataMap">
+        select <include refid="baseColumnList"/>
+        from user_behavior_rebate_order
+        where user_id = #{userId}
+          and biz_id = #{bizId}
+        limit 1
+    </select>
+
+</mapper>

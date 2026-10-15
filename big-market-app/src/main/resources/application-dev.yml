@@ -16,7 +16,7 @@ app:
 
 spring:
   rabbitmq:
-    addresses: 10.116.41.105
+    addresses: 127.0.0.1
     port: 5672
     username: admin
     password: ${RABBITMQ_PASSWORD}
@@ -26,6 +26,7 @@ spring:
     topic:
       activity_sku_stock_zero: activity_sku_stock_zero
       send_award: send_award
+      send_rebate: send_rebate
 
 # 线程池配置
 thread:
@@ -43,7 +44,7 @@ thread:
 #  datasource:
 #    username: root
 #    password: ${MYSQL_PASSWORD}
-#    url: jdbc:mysql://10.116.41.105:3306/big_market?useUnicode=true&characterEncoding=utf8&autoReconnect=true&zeroDateTimeBehavior=convertToNull&serverTimezone=UTC&useSSL=true
+#    url: jdbc:mysql://127.0.0.1:3306/big_market?useUnicode=true&characterEncoding=utf8&autoReconnect=true&zeroDateTimeBehavior=convertToNull&serverTimezone=UTC&useSSL=true
 #    driver-class-name: com.mysql.cj.jdbc.Driver
 #  hikari:
 #    pool-name: Retail_HikariCP
@@ -67,7 +68,7 @@ mini-db-router:
       list: db01,db02
       db00:
         driver-class-name: com.mysql.cj.jdbc.Driver
-        url: jdbc:mysql://10.116.41.105:3306/big_market?useUnicode=true&characterEncoding=utf8&autoReconnect=true&zeroDateTimeBehavior=convertToNull&serverTimezone=UTC&useSSL=true
+        url: jdbc:mysql://127.0.0.1:3306/big_market?useUnicode=true&characterEncoding=utf8&autoReconnect=true&zeroDateTimeBehavior=convertToNull&serverTimezone=UTC&useSSL=true
         username: root
         password: ${MYSQL_PASSWORD}
         type-class-name: com.zaxxer.hikari.HikariDataSource
@@ -82,7 +83,7 @@ mini-db-router:
           connection-test-query: SELECT 1
       db01:
         driver-class-name: com.mysql.cj.jdbc.Driver
-        url: jdbc:mysql://10.116.41.105:3306/big_market_01?useUnicode=true&characterEncoding=utf8&autoReconnect=true&zeroDateTimeBehavior=convertToNull&serverTimezone=UTC&useSSL=true
+        url: jdbc:mysql://127.0.0.1:3306/big_market_01?useUnicode=true&characterEncoding=utf8&autoReconnect=true&zeroDateTimeBehavior=convertToNull&serverTimezone=UTC&useSSL=true
         username: root
         password: ${MYSQL_PASSWORD}
         type-class-name: com.zaxxer.hikari.HikariDataSource
@@ -97,7 +98,7 @@ mini-db-router:
           connection-test-query: SELECT 1
       db02:
         driver-class-name: com.mysql.cj.jdbc.Driver
-        url: jdbc:mysql://10.116.41.105:3306/big_market_02?useUnicode=true&characterEncoding=utf8&autoReconnect=true&zeroDateTimeBehavior=convertToNull&serverTimezone=UTC&useSSL=true
+        url: jdbc:mysql://127.0.0.1:3306/big_market_02?useUnicode=true&characterEncoding=utf8&autoReconnect=true&zeroDateTimeBehavior=convertToNull&serverTimezone=UTC&useSSL=true
         username: root
         password: ${MYSQL_PASSWORD}
         type-class-name: com.zaxxer.hikari.HikariDataSource
@@ -122,7 +123,7 @@ mybatis:
 redis:
   sdk:
     config:
-      host: 10.116.41.105
+      host: 127.0.0.1
       port: 6379
       pool-size: 10
       min-idle-size: 5
