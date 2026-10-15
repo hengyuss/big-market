@@ -17,4 +17,7 @@ public interface IRaffleActivityDao {
     /** 新增记录，返回影响行数并回填自增ID。 */
     int insert(RaffleActivityPO po);
 
+    Long queryStrategyIdByActivityId(Long activityId);
+
+    Long queryActivityIdByStrategyId(Long strategyId);
 }

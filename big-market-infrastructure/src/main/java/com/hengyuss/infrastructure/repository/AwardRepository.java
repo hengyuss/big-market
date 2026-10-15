@@ -8,8 +8,10 @@ import com.hengyuss.domain.award.model.entity.UserAwardRecordEntity;
 import com.hengyuss.domain.award.repository.IAwardRepository;
 import com.hengyuss.infrastructure.dao.ITaskDao;
 import com.hengyuss.infrastructure.dao.IUserAwardRecordDao;
+import com.hengyuss.infrastructure.dao.IUserRaffleOrderDao;
 import com.hengyuss.infrastructure.dao.po.TaskPO;
 import com.hengyuss.infrastructure.dao.po.UserAwardRecordPO;
+import com.hengyuss.infrastructure.dao.po.UserRaffleOrderPO;
 import com.hengyuss.infrastructure.event.EventPublisher;
 import com.hengyuss.types.enums.ResponseCode;
 import com.hengyuss.types.exception.AppException;
@@ -35,6 +37,8 @@ public class AwardRepository implements IAwardRepository {
     private TransactionTemplate transactionTemplate;
     @Resource
     private EventPublisher eventPublisher;
+    @Resource
+    private IUserRaffleOrderDao userRaffleOrderDao;
 
 
     @Override
@@ -62,6 +66,9 @@ public class AwardRepository implements IAwardRepository {
         task.setMessage(JSON.toJSONString(taskEntity.getMessage()));
         task.setState(taskEntity.getState().getCode());
 
+        UserRaffleOrderPO userRaffleOrderReq = new UserRaffleOrderPO();
+        userRaffleOrderReq.setUserId(userAwardRecordEntity.getUserId());
+        userRaffleOrderReq.setOrderId(userAwardRecordEntity.getOrderId());
 
         try {
             dbRouter.doRouter(userId);
@@ -71,6 +78,12 @@ public class AwardRepository implements IAwardRepository {
                     userAwardRecordDao.insert(userAwardRecord);
                     // 写入任务
                     taskDao.insert(task);
+                    int count = userRaffleOrderDao.updateUserRaffleOrderStateUsed(userRaffleOrderReq);
+                    if (1 != count){
+                        status.setRollbackOnly();
+                        log.error("写入中奖记录，用户抽奖单已使用过，不可重复抽奖 userId: {} activityId: {} awardId: {}", userId, activityId, awardId);
+                        throw new AppException(ResponseCode.ACTIVITY_ORDER_ERROR.getCode(), ResponseCode.ACTIVITY_ORDER_ERROR.getInfo());
+                    }
                     return 1;
                 } catch (DuplicateKeyException e) {
                     status.setRollbackOnly();

@@ -25,7 +25,7 @@ public class RuleLuckAwardTreeNode implements ILogicTreeNode {
         // 返回兜底奖品
         log.info("规则过滤-兜底奖品 userId:{} strategyId:{} awardId:{} awardRuleValue:{}", userId, strategyId, luckAwardId, awardRuleValue);
         return DefaultTreeFactory.StrategyActionEntity.builder()
-                .ruleLogicCheckTypeVO(RuleLogicCheckTypeVO.TAKE_OVER)
+                .ruleLogicCheckTypeVO(RuleLogicCheckTypeVO.ALLOW)
                 .strategyAwardVO(DefaultTreeFactory.StrategyAwardVO.builder()
                         .awardId(luckAwardId)
                         .ruleValue(awardRuleValue)

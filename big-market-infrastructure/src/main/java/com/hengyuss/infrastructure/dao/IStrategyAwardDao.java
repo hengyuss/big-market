@@ -15,4 +15,6 @@ public interface IStrategyAwardDao {
     String queryStrategyRuleModels(StrategyAwardPO po);
 
     void updateStrategyAwardStock(StrategyAwardEntity entity);
+
+    StrategyAwardPO queryStrategyAward(StrategyAwardPO strategyAwardReq);
 }

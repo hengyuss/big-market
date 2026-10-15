@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
 import java.util.Date;
+import java.util.List;
 
 @Service
 public class ActivityArmory implements IActivityArmory, IActivityDispatch{
@@ -14,6 +15,17 @@ public class ActivityArmory implements IActivityArmory, IActivityDispatch{
     @Resource
     IRaffleActivityRepository repository;
 
+
+    @Override
+    public boolean assembleActivitySkuByActivityId(Long activityId) {
+        List<RaffleActivitySkuEntity> skuEntityList = repository.queryActivitySkuListByActivityId(activityId);
+        for (RaffleActivitySkuEntity activitySkuEntity : skuEntityList) {
+            cachedActivitySkuCount(activitySkuEntity.getSku(), activitySkuEntity.getStockCount());
+            repository.queryRaffleActivityCountByActivityCountId(activitySkuEntity.getActivityCountId());
+        }
+        repository.queryRaffleActivityByActivityId(activityId);
+        return true;
+    }
 
     @Override
     public boolean assembleActivityArmory(Long sku) {

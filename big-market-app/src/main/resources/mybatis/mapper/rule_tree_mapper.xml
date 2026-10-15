@@ -5,7 +5,7 @@
     <resultMap id="dataMap" type="com.hengyuss.infrastructure.dao.po.RuleTreePO">
         <id column="id" property="id"></id>
         <result column="tree_id" property="treeId"></result>
-        <result column="tree_root_rule_key" property="treeRootRuleKey"></result>
+        <result column="tree_node_rule_key" property="treeRootRuleKey"></result>
         <result column="tree_name" property="treeName"></result>
         <result column="tree_desc" property="treeDesc"></result>
         <result column="create_time" property="createTime"></result>

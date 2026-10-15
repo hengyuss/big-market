@@ -3,6 +3,7 @@ package com.hengyuss.domain.strategy.service;
 import com.hengyuss.domain.strategy.model.entity.RaffleAwardEntity;
 import com.hengyuss.domain.strategy.model.entity.RaffleFactorEntity;
 import com.hengyuss.domain.strategy.model.entity.RuleActionEntity;
+import com.hengyuss.domain.strategy.model.entity.StrategyAwardEntity;
 import com.hengyuss.domain.strategy.repository.IStrategyRepository;
 import com.hengyuss.domain.strategy.service.armory.IStrategyDispatch;
 import com.hengyuss.domain.strategy.service.rule.chain.factory.DefaultLogicChainFactory;
@@ -50,10 +51,11 @@ public abstract class AbstractRaffleStrategy implements IRaffleStrategy {
 
         DefaultTreeFactory.StrategyAwardVO treeStrategyAwardVO = raffleRuleTree(userId, strategyId, strategyAwardVO.getAwardId());
 
-
+        StrategyAwardEntity awardEntity = repository.queryStrategyAwardEntity(strategyId, treeStrategyAwardVO.getAwardId());
         return RaffleAwardEntity.builder()
                 .awardId(treeStrategyAwardVO.getAwardId())
                 .awardConfig(treeStrategyAwardVO.getRuleValue())
+                .awardTitle(awardEntity.getAwardTitle())
                 .build();
     }
 

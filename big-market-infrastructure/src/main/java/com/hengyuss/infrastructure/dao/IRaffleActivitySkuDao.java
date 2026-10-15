@@ -1,8 +1,11 @@
 package com.hengyuss.infrastructure.dao;
 
+import com.hengyuss.domain.activity.model.entity.RaffleActivitySkuEntity;
 import com.hengyuss.infrastructure.dao.po.RaffleActivitySkuPO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+
+import java.util.List;
 
 /**
  * 抽奖活动商品表数据访问接口。
@@ -20,4 +23,6 @@ public interface IRaffleActivitySkuDao {
     void updateActivitySkuStock(Long sku);
 
     void clearActivitySkuStock(Long sku);
+
+    List<RaffleActivitySkuPO> queryActivitySkuListByActivityId(Long activityId);
 }

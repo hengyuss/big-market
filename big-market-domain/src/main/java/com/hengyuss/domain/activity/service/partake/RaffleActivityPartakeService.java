@@ -7,10 +7,12 @@ import com.hengyuss.domain.activity.repository.IRaffleActivityRepository;
 import com.hengyuss.types.enums.ResponseCode;
 import com.hengyuss.types.exception.AppException;
 import org.apache.commons.lang3.RandomStringUtils;
+import org.springframework.stereotype.Service;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
 
+@Service
 public class RaffleActivityPartakeService extends AbstractRaffleActivityPartake{
 
     private final SimpleDateFormat dateFormatMonth = new SimpleDateFormat("yyyy-MM");
@@ -32,7 +34,7 @@ public class RaffleActivityPartakeService extends AbstractRaffleActivityPartake{
         userRaffleOrder.setStrategyId(activityEntity.getStrategyId());
         userRaffleOrder.setOrderId(RandomStringUtils.randomNumeric(12));
         userRaffleOrder.setOrderTime(currentDate);
-        userRaffleOrder.setOrderState(UserRaffleOrderStateVO.CREATE);
+        userRaffleOrder.setOrderState(UserRaffleOrderStateVO.create);
         return userRaffleOrder;
 
     }
@@ -88,4 +90,5 @@ public class RaffleActivityPartakeService extends AbstractRaffleActivityPartake{
 
         return createPartakeOrderAggregate;
     }
+
 }

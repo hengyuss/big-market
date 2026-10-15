@@ -2,13 +2,13 @@ package com.hengyuss.api;
 
 import com.hengyuss.api.dto.RaffleAwardListRequestDTO;
 import com.hengyuss.api.dto.RaffleAwardListResponseDTO;
-import com.hengyuss.api.dto.RaffleRequestDTO;
-import com.hengyuss.api.dto.RaffleResponseDTO;
+import com.hengyuss.api.dto.RaffleStrategyRequestDTO;
+import com.hengyuss.api.dto.RaffleStrategyResponseDTO;
 import com.hengyuss.api.response.Response;
 
 import java.util.List;
 
-public interface IRaffleService {
+public interface IRaffleStrategyService {
 
     Response<Boolean> strategyArmory(Long strategyId);
 
@@ -26,6 +26,6 @@ public interface IRaffleService {
      * @param requestDTO 请求参数
      * @return 抽奖结果
      */
-    Response<RaffleResponseDTO> randomRaffle(RaffleRequestDTO requestDTO);
+    Response<RaffleStrategyResponseDTO> randomRaffle(RaffleStrategyRequestDTO requestDTO);
 
 }

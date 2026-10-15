@@ -17,4 +17,7 @@ public interface IUserRaffleOrderDao {
 
     @DBRouter(key = "userId")
     UserRaffleOrderPO queryNoUsedRaffleOrder(UserRaffleOrderPO userRaffleOrderReq);
+
+    @DBRouter
+    int updateUserRaffleOrderStateUsed(UserRaffleOrderPO userRaffleOrderReq);
 }

@@ -6,6 +6,7 @@ import com.hengyuss.domain.activity.model.entity.*;
 import com.hengyuss.domain.activity.model.valobj.ActivitySkuStockKeyVO;
 
 import java.util.Date;
+import java.util.List;
 
 public interface IRaffleActivityRepository {
 
@@ -40,4 +41,6 @@ public interface IRaffleActivityRepository {
     RaffleActivityAccountMonthEntity queryActivityAccountMonthByUserId(String userId, Long activityId, String month);
 
     RaffleActivityAccountDayEntity queryActivityAccountDayByUserId(String userId, Long activityId, String day);
+
+    List<RaffleActivitySkuEntity> queryActivitySkuListByActivityId(Long activityId);
 }

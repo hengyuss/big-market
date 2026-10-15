@@ -28,6 +28,13 @@
             (#{userId}, #{activityId}, #{activityName}, #{strategyId}, #{orderId}, #{orderTime}, #{orderState})
     </insert>
 
+    <update id="updateUserRaffleOrderStateUsed" parameterType="com.hengyuss.infrastructure.dao.po.UserRaffleOrderPO">
+        update user_raffle_order
+        set order_state = 'used', update_time = now()
+        where user_id = #{userId} and order_id = #{orderId} and order_state = 'create'
+    </update>
+
+
     <select id="queryNoUsedRaffleOrder"
             parameterType="com.hengyuss.infrastructure.dao.po.UserRaffleOrderPO"
             resultMap="dataMap">
