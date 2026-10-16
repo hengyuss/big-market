@@ -61,6 +61,31 @@ public class BehaviorRebateRepository implements IBehaviorRebateRepository {
   }
 
   @Override
+  public List<BehaviorRebateOrderEntity> queryOrderByOutBusinessNo(String userId,
+      String outBusinessNo) {
+    UserBehaviorRebateOrderPO userBehaviorRebateOrderPO = new UserBehaviorRebateOrderPO();
+    userBehaviorRebateOrderPO.setUserId(userId);
+    userBehaviorRebateOrderPO.setOutBusinessNo(outBusinessNo);
+    List<UserBehaviorRebateOrderPO> userBehaviorRebateOrderResList = userBehaviorRebateOrderDao.queryOrderByOutBusinessNo(userBehaviorRebateOrderPO);
+    List<BehaviorRebateOrderEntity> behaviorRebateOrderEntities = new ArrayList<>(userBehaviorRebateOrderResList.size());
+    for (UserBehaviorRebateOrderPO userBehaviorRebateOrder : userBehaviorRebateOrderResList) {
+      BehaviorRebateOrderEntity behaviorRebateOrderEntity = BehaviorRebateOrderEntity.builder()
+          .userId(userBehaviorRebateOrder.getUserId())
+          .orderId(userBehaviorRebateOrder.getOrderId())
+          .behaviorType(userBehaviorRebateOrder.getBehaviorType())
+          .rebateDesc(userBehaviorRebateOrder.getRebateDesc())
+          .rebateType(userBehaviorRebateOrder.getRebateType())
+          .rebateConfig(userBehaviorRebateOrder.getRebateConfig())
+          .outBusinessNo(userBehaviorRebateOrder.getOutBusinessNo())
+          .bizId(userBehaviorRebateOrder.getBizId())
+          .build();
+      behaviorRebateOrderEntities.add(behaviorRebateOrderEntity);
+    }
+    return behaviorRebateOrderEntities;
+
+  }
+
+  @Override
   public void saveUserRebateRecord(String userId,
       List<BehaviorRebateAggregate> behaviorRebateAggregates) {
     try {
@@ -77,6 +102,7 @@ public class BehaviorRebateRepository implements IBehaviorRebateRepository {
             userBehaviorRebateOrder.setRebateDesc(behaviorRebateOrderEntity.getRebateDesc());
             userBehaviorRebateOrder.setRebateType(behaviorRebateOrderEntity.getRebateType());
             userBehaviorRebateOrder.setRebateConfig(behaviorRebateOrderEntity.getRebateConfig());
+            userBehaviorRebateOrder.setOutBusinessNo(behaviorRebateOrderEntity.getOutBusinessNo());
             userBehaviorRebateOrder.setBizId(behaviorRebateOrderEntity.getBizId());
             userBehaviorRebateOrderDao.insert(userBehaviorRebateOrder);
 

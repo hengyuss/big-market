@@ -32,7 +32,7 @@ public class BehaviorRebateService implements IBehaviorRebateService{
     List<String> orderIds = new ArrayList<>();
     List<BehaviorRebateAggregate> behaviorRebateAggregates = new ArrayList<>();
     for (DailyBehaviorRebateVO dailyBehaviorRebateVO : dailyBehaviorRebateVOS) {
-      String bizId  = behaviorEntity.getUserId() + Constants.UNDERLINE + dailyBehaviorRebateVO.getBehaviorType() + Constants.UNDERLINE + behaviorEntity.getOutBusinessNo();
+      String bizId  = behaviorEntity.getUserId() + Constants.UNDERLINE + dailyBehaviorRebateVO.getRebateType() + Constants.UNDERLINE + behaviorEntity.getOutBusinessNo();
 
       BehaviorRebateOrderEntity behaviorRebateOrderEntity = BehaviorRebateOrderEntity.builder()
           .userId(behaviorEntity.getUserId())
@@ -41,6 +41,7 @@ public class BehaviorRebateService implements IBehaviorRebateService{
           .rebateDesc(dailyBehaviorRebateVO.getRebateDesc())
           .rebateType(dailyBehaviorRebateVO.getRebateType())
           .rebateConfig(dailyBehaviorRebateVO.getRebateConfig())
+          .outBusinessNo(behaviorEntity.getOutBusinessNo())
           .bizId(bizId)
           .build();
       orderIds.add(behaviorRebateOrderEntity.getOrderId());
@@ -75,5 +76,12 @@ public class BehaviorRebateService implements IBehaviorRebateService{
 
     behaviorRepository.saveUserRebateRecord(behaviorEntity.getUserId(), behaviorRebateAggregates);
     return orderIds;
+  }
+
+  @Override
+  public List<BehaviorRebateOrderEntity> queryOrderByOutBusinessNo(String userId,
+      String outBusinessNo) {
+
+    return behaviorRepository.queryOrderByOutBusinessNo(userId, outBusinessNo);
   }
 }

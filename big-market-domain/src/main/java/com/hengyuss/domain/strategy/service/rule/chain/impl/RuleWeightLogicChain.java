@@ -35,6 +35,7 @@ public class RuleWeightLogicChain extends AbstractLogicChain {
         }
         List<Long> analyticalSortedKeys = new ArrayList<>(analyticalValueGroup.keySet());
         Collections.sort(analyticalSortedKeys);
+        Integer userScore = repository.queryActivityAccountTotalUseCount(userId, strategyId);
         Long nextValue = analyticalSortedKeys.stream().filter(key -> userScore >= key)
                 .max(Long::compareTo)
                 .orElse(null);

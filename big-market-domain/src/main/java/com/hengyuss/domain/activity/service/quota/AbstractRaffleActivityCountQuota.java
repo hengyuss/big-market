@@ -42,7 +42,12 @@ public abstract class AbstractRaffleActivityCountQuota implements IRaffleActivit
 
     }
 
-    protected abstract void doSaveOrder(CreateQuotaOrderAggregate createQuotaOrderAggregate);
+  @Override
+  public String createOrder(RaffleActivityShopCartEntity skuRechargeEntity) {
+      return this.createRaffleActivityOrder(skuRechargeEntity);
+  }
+
+  protected abstract void doSaveOrder(CreateQuotaOrderAggregate createQuotaOrderAggregate);
 
     protected abstract CreateQuotaOrderAggregate buildOrderAggregate(RaffleActivityShopCartEntity activityShopCartEntity, RaffleActivitySkuEntity activitySkuEntity, RaffleActivityEntity activityEntity, RaffleActivityCountEntity activityCountEntity);
 

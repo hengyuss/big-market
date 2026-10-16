@@ -37,6 +37,8 @@ public class UserBehaviorRebateOrderPO {
     /** 返利配置（sku值、积分值） */
     private String rebateConfig;
 
+    private String outBusinessNo;
+
     /** 业务唯一ID */
     private String bizId;
 

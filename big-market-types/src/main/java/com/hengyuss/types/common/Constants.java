@@ -8,7 +8,9 @@ public class Constants {
     public final static String UNDERLINE = "_";
 
     public static class RedisKey {
-        public static String ACTIVITY_SKU_COUNT_QUERY_KEY = "bug_market_activity_sku_count_query_key";
+
+      public static final String STRATEGY_RULE_WEIGHT_KEY = "strategy_rule_weight_key_";
+      public static String ACTIVITY_SKU_COUNT_QUERY_KEY = "bug_market_activity_sku_count_query_key";
         public static String ACTIVITY_SKU_STOCK_COUNT_KEY = "big_market_activity_sku_stock_count_key_";
         public static String STRATEGY_AWARD_KEY = "big_market_strategy_award_key_";
         public static String STRATEGY_AWARD_LIST_KEY = "big_market_strategy_award_list_key_";

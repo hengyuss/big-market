@@ -33,400 +33,532 @@ import java.util.concurrent.TimeUnit;
 @Repository
 public class ActivityRepository implements IRaffleActivityRepository {
 
-    @Resource
-    private IRedisService redisService;
-    @Resource
-    private IRaffleActivityDao raffleActivityDao;
-    @Resource
-    private IRaffleActivitySkuDao raffleActivitySkuDao;
-    @Resource
-    private IRaffleActivityCountDao raffleActivityCountDao;
-    @Resource
-    private IRaffleActivityOrderDao raffleActivityOrderDao;
-    @Resource
-    private IRaffleActivityAccountDao raffleActivityAccountDao;
-    @Resource
-    private TransactionTemplate transactionTemplate;
-    @Resource
-    private IDBRouterStrategy dbRouter;
-    @Resource
-    private EventPublisher eventPublisher;
-    @Resource
-    private ActivitySkuStockZeroMessageEvent activitySkuStockZeroMessageEvent;
-    @Resource
-    private IUserRaffleOrderDao userRaffleOrderDao;
-    @Resource
-    private IRaffleActivityAccountMonthDao raffleActivityAccountMonthDao;
-    @Resource
-    private IRaffleActivityAccountDayDao raffleActivityAccountDayDao;
+  @Resource
+  private IRedisService redisService;
+  @Resource
+  private IRaffleActivityDao raffleActivityDao;
+  @Resource
+  private IRaffleActivitySkuDao raffleActivitySkuDao;
+  @Resource
+  private IRaffleActivityCountDao raffleActivityCountDao;
+  @Resource
+  private IRaffleActivityOrderDao raffleActivityOrderDao;
+  @Resource
+  private IRaffleActivityAccountDao raffleActivityAccountDao;
+  @Resource
+  private TransactionTemplate transactionTemplate;
+  @Resource
+  private IDBRouterStrategy dbRouter;
+  @Resource
+  private EventPublisher eventPublisher;
+  @Resource
+  private ActivitySkuStockZeroMessageEvent activitySkuStockZeroMessageEvent;
+  @Resource
+  private IUserRaffleOrderDao userRaffleOrderDao;
+  @Resource
+  private IRaffleActivityAccountMonthDao raffleActivityAccountMonthDao;
+  @Resource
+  private IRaffleActivityAccountDayDao raffleActivityAccountDayDao;
 
 
+  @Override
+  public RaffleActivitySkuEntity queryActivitySku(Long sku) {
+    RaffleActivitySkuPO raffleActivitySku = raffleActivitySkuDao.queryBySku(sku);
+    return RaffleActivitySkuEntity.builder()
+        .sku(raffleActivitySku.getSku())
+        .activityId(raffleActivitySku.getActivityId())
+        .activityCountId(raffleActivitySku.getActivityCountId())
+        .stockCount(raffleActivitySku.getStockCount())
+        .stockCountSurplus(raffleActivitySku.getStockCountSurplus())
+        .build();
+  }
 
-    @Override
-    public RaffleActivitySkuEntity queryActivitySku(Long sku) {
-        RaffleActivitySkuPO raffleActivitySku = raffleActivitySkuDao.queryBySku(sku);
-        return RaffleActivitySkuEntity.builder()
-                .sku(raffleActivitySku.getSku())
-                .activityId(raffleActivitySku.getActivityId())
-                .activityCountId(raffleActivitySku.getActivityCountId())
-                .stockCount(raffleActivitySku.getStockCount())
-                .stockCountSurplus(raffleActivitySku.getStockCountSurplus())
-                .build();
+  @Override
+  public RaffleActivityEntity queryRaffleActivityByActivityId(Long activityId) {
+    // 优先从缓存获取
+    String cacheKey = Constants.RedisKey.ACTIVITY_KEY + activityId;
+    RaffleActivityEntity activityEntity = redisService.getValue(cacheKey);
+    if (null != activityEntity) {
+      return activityEntity;
     }
+    // 从库中获取数据
+    RaffleActivityPO raffleActivity = raffleActivityDao.queryByActivityId(activityId);
+    activityEntity = RaffleActivityEntity.builder()
+        .activityId(raffleActivity.getActivityId())
+        .activityName(raffleActivity.getActivityName())
+        .activityDesc(raffleActivity.getActivityDesc())
+        .beginDateTime(raffleActivity.getBeginDateTime())
+        .endDateTime(raffleActivity.getEndDateTime())
+        .strategyId(raffleActivity.getStrategyId())
+        .state(ActivityStateVO.valueOf(raffleActivity.getState()))
+        .build();
+    redisService.setValue(cacheKey, activityEntity);
+    return activityEntity;
+  }
 
-    @Override
-    public RaffleActivityEntity queryRaffleActivityByActivityId(Long activityId) {
-        // 优先从缓存获取
-        String cacheKey = Constants.RedisKey.ACTIVITY_KEY + activityId;
-        RaffleActivityEntity activityEntity = redisService.getValue(cacheKey);
-        if (null != activityEntity) return activityEntity;
-        // 从库中获取数据
-        RaffleActivityPO raffleActivity = raffleActivityDao.queryByActivityId(activityId);
-        activityEntity = RaffleActivityEntity.builder()
-                .activityId(raffleActivity.getActivityId())
-                .activityName(raffleActivity.getActivityName())
-                .activityDesc(raffleActivity.getActivityDesc())
-                .beginDateTime(raffleActivity.getBeginDateTime())
-                .endDateTime(raffleActivity.getEndDateTime())
-                .strategyId(raffleActivity.getStrategyId())
-                .state(ActivityStateVO.valueOf(raffleActivity.getState()))
-                .build();
-        redisService.setValue(cacheKey, activityEntity);
-        return activityEntity;
+  @Override
+  public RaffleActivityCountEntity queryRaffleActivityCountByActivityCountId(Long activityCountId) {
+    // 优先从缓存获取
+    String cacheKey = Constants.RedisKey.ACTIVITY_COUNT_KEY + activityCountId;
+    RaffleActivityCountEntity activityCountEntity = redisService.getValue(cacheKey);
+    if (null != activityCountEntity) {
+      return activityCountEntity;
     }
+    // 从库中获取数据
+    RaffleActivityCountPO raffleActivityCount = raffleActivityCountDao.queryByActivityCountId(
+        activityCountId);
+    activityCountEntity = RaffleActivityCountEntity.builder()
+        .activityCountId(raffleActivityCount.getActivityCountId())
+        .totalCount(raffleActivityCount.getTotalCount())
+        .dayCount(raffleActivityCount.getDayCount())
+        .monthCount(raffleActivityCount.getMonthCount())
+        .build();
+    redisService.setValue(cacheKey, activityCountEntity);
+    return activityCountEntity;
+  }
 
-    @Override
-    public RaffleActivityCountEntity queryRaffleActivityCountByActivityCountId(Long activityCountId) {
-        // 优先从缓存获取
-        String cacheKey = Constants.RedisKey.ACTIVITY_COUNT_KEY + activityCountId;
-        RaffleActivityCountEntity activityCountEntity = redisService.getValue(cacheKey);
-        if (null != activityCountEntity) return activityCountEntity;
-        // 从库中获取数据
-        RaffleActivityCountPO raffleActivityCount = raffleActivityCountDao.queryByActivityCountId(activityCountId);
-        activityCountEntity = RaffleActivityCountEntity.builder()
-                .activityCountId(raffleActivityCount.getActivityCountId())
-                .totalCount(raffleActivityCount.getTotalCount())
-                .dayCount(raffleActivityCount.getDayCount())
-                .monthCount(raffleActivityCount.getMonthCount())
-                .build();
-        redisService.setValue(cacheKey, activityCountEntity);
-        return activityCountEntity;
-    }
+  @Override
+  public void doSaveOrder(CreateQuotaOrderAggregate createQuotaOrderAggregate) {
+    // 订单对象
+    RaffleActivityOrderEntity activityOrderEntity = createQuotaOrderAggregate.getActivityOrderEntity();
+    RaffleActivityOrderPO raffleActivityOrder = new RaffleActivityOrderPO();
+    raffleActivityOrder.setUserId(activityOrderEntity.getUserId());
+    raffleActivityOrder.setSku(activityOrderEntity.getSku());
+    raffleActivityOrder.setActivityId(activityOrderEntity.getActivityId());
+    raffleActivityOrder.setActivityName(activityOrderEntity.getActivityName());
+    raffleActivityOrder.setStrategyId(activityOrderEntity.getStrategyId());
+    raffleActivityOrder.setOrderId(activityOrderEntity.getOrderId());
+    raffleActivityOrder.setOrderTime(activityOrderEntity.getOrderTime());
+    raffleActivityOrder.setTotalCount(activityOrderEntity.getTotalCount());
+    raffleActivityOrder.setDayCount(activityOrderEntity.getDayCount());
+    raffleActivityOrder.setMonthCount(activityOrderEntity.getMonthCount());
+    raffleActivityOrder.setTotalCount(createQuotaOrderAggregate.getTotalCount());
+    raffleActivityOrder.setDayCount(createQuotaOrderAggregate.getDayCount());
+    raffleActivityOrder.setMonthCount(createQuotaOrderAggregate.getMonthCount());
+    raffleActivityOrder.setState(activityOrderEntity.getState().getCode());
+    raffleActivityOrder.setOutBusinessNo(activityOrderEntity.getOutBusinessNo());
 
-    @Override
-    public void doSaveOrder(CreateQuotaOrderAggregate createQuotaOrderAggregate) {
-        // 订单对象
-        RaffleActivityOrderEntity activityOrderEntity = createQuotaOrderAggregate.getActivityOrderEntity();
-        RaffleActivityOrderPO raffleActivityOrder = new RaffleActivityOrderPO();
-        raffleActivityOrder.setUserId(activityOrderEntity.getUserId());
-        raffleActivityOrder.setSku(activityOrderEntity.getSku());
-        raffleActivityOrder.setActivityId(activityOrderEntity.getActivityId());
-        raffleActivityOrder.setActivityName(activityOrderEntity.getActivityName());
-        raffleActivityOrder.setStrategyId(activityOrderEntity.getStrategyId());
-        raffleActivityOrder.setOrderId(activityOrderEntity.getOrderId());
-        raffleActivityOrder.setOrderTime(activityOrderEntity.getOrderTime());
-        raffleActivityOrder.setTotalCount(activityOrderEntity.getTotalCount());
-        raffleActivityOrder.setDayCount(activityOrderEntity.getDayCount());
-        raffleActivityOrder.setMonthCount(activityOrderEntity.getMonthCount());
-        raffleActivityOrder.setTotalCount(createQuotaOrderAggregate.getTotalCount());
-        raffleActivityOrder.setDayCount(createQuotaOrderAggregate.getDayCount());
-        raffleActivityOrder.setMonthCount(createQuotaOrderAggregate.getMonthCount());
-        raffleActivityOrder.setState(activityOrderEntity.getState().getCode());
-        raffleActivityOrder.setOutBusinessNo(activityOrderEntity.getOutBusinessNo());
+    // 账户对象
+    RaffleActivityAccountPO raffleActivityAccount = new RaffleActivityAccountPO();
+    raffleActivityAccount.setUserId(createQuotaOrderAggregate.getUserId());
+    raffleActivityAccount.setActivityId(createQuotaOrderAggregate.getActivityId());
+    raffleActivityAccount.setTotalCount(createQuotaOrderAggregate.getTotalCount());
+    raffleActivityAccount.setTotalCountSurplus(createQuotaOrderAggregate.getTotalCount());
+    raffleActivityAccount.setDayCount(createQuotaOrderAggregate.getDayCount());
+    raffleActivityAccount.setDayCountSurplus(createQuotaOrderAggregate.getDayCount());
+    raffleActivityAccount.setMonthCount(createQuotaOrderAggregate.getMonthCount());
+    raffleActivityAccount.setMonthCountSurplus(createQuotaOrderAggregate.getMonthCount());
 
-        // 账户对象
-        RaffleActivityAccountPO raffleActivityAccount = new RaffleActivityAccountPO();
-        raffleActivityAccount.setUserId(createQuotaOrderAggregate.getUserId());
-        raffleActivityAccount.setActivityId(createQuotaOrderAggregate.getActivityId());
-        raffleActivityAccount.setTotalCount(createQuotaOrderAggregate.getTotalCount());
-        raffleActivityAccount.setTotalCountSurplus(createQuotaOrderAggregate.getTotalCount());
-        raffleActivityAccount.setDayCount(createQuotaOrderAggregate.getDayCount());
-        raffleActivityAccount.setDayCountSurplus(createQuotaOrderAggregate.getDayCount());
-        raffleActivityAccount.setMonthCount(createQuotaOrderAggregate.getMonthCount());
-        raffleActivityAccount.setMonthCountSurplus(createQuotaOrderAggregate.getMonthCount());
+    // 账户对象 - 月
+    RaffleActivityAccountMonthPO raffleActivityAccountMonth = new RaffleActivityAccountMonthPO();
+    raffleActivityAccountMonth.setUserId(createQuotaOrderAggregate.getUserId());
+    raffleActivityAccountMonth.setActivityId(createQuotaOrderAggregate.getActivityId());
+    raffleActivityAccountMonth.setMonth(raffleActivityAccountMonth.currentMonth());
+    raffleActivityAccountMonth.setMonthCount(createQuotaOrderAggregate.getMonthCount());
+    raffleActivityAccountMonth.setMonthCountSurplus(createQuotaOrderAggregate.getMonthCount());
 
-        String userId = createQuotaOrderAggregate.getUserId();
-        dbRouter.doRouter(userId);
-        transactionTemplate.execute(status -> {
-            try {
-                raffleActivityOrderDao.insert(raffleActivityOrder);
-                int updated = raffleActivityAccountDao.updateAccountQuota(raffleActivityAccount);
-                if (updated == 0) {
-                    raffleActivityAccountDao.insert(raffleActivityAccount);
-                }
-                return 1;
-            } catch (DuplicateKeyException e) {
-                status.setRollbackOnly();
-                log.error("写入订单记录，唯一索引冲突 userId: {} activityId: {} sku: {}", activityOrderEntity.getUserId(), activityOrderEntity.getActivityId(), activityOrderEntity.getSku(), e);
-                throw new AppException(ResponseCode.INDEX_DUP.getCode());
+    // 账户对象 - 日
+    RaffleActivityAccountDayPO raffleActivityAccountDay = new RaffleActivityAccountDayPO();
+    raffleActivityAccountDay.setUserId(createQuotaOrderAggregate.getUserId());
+    raffleActivityAccountDay.setActivityId(createQuotaOrderAggregate.getActivityId());
+    raffleActivityAccountDay.setDay(raffleActivityAccountDay.currentDay());
+    raffleActivityAccountDay.setDayCount(createQuotaOrderAggregate.getDayCount());
+    raffleActivityAccountDay.setDayCountSurplus(createQuotaOrderAggregate.getDayCount());
 
-            } finally {
-                dbRouter.clear();
-            }
-        });
-    }
-
-    @Override
-    public void cacheActivitySkuStockCount(String cacheKey, Integer stockCount) {
-        if (redisService.isExists(cacheKey)) return;
-        redisService.setAtomicLong(cacheKey, stockCount);
-    }
-
-    @Override
-    public boolean subtractionActivitySkuStock(Long sku, String cacheKey, Date endDateTime) {
-        long surplus = redisService.decr(cacheKey);
-        if (surplus == 0){
-            eventPublisher.publish(activitySkuStockZeroMessageEvent.topic(), activitySkuStockZeroMessageEvent.buildEventMessage(sku));
-            return true;
-        } else if (surplus < 0){
-            redisService.setAtomicLong(cacheKey, 0);
-            return false;
+    String userId = createQuotaOrderAggregate.getUserId();
+    dbRouter.doRouter(userId);
+    transactionTemplate.execute(status -> {
+      try {
+        raffleActivityOrderDao.insert(raffleActivityOrder);
+        int updated = raffleActivityAccountDao.updateAccountQuota(raffleActivityAccount);
+        if (updated == 0) {
+          raffleActivityAccountDao.insert(raffleActivityAccount);
         }
+        raffleActivityAccountMonthDao.addAccountQuota(raffleActivityAccountMonth);
+        raffleActivityAccountDayDao.addAccountQuota(raffleActivityAccountDay);
+        return 1;
+      } catch (DuplicateKeyException e) {
+        status.setRollbackOnly();
+        log.error("写入订单记录，唯一索引冲突 userId: {} activityId: {} sku: {}",
+            activityOrderEntity.getUserId(), activityOrderEntity.getActivityId(),
+            activityOrderEntity.getSku(), e);
+        throw new AppException(ResponseCode.INDEX_DUP.getCode());
 
-        String lockKey = cacheKey + Constants.UNDERLINE + surplus;
-        long expireMills = endDateTime.getTime() - System.currentTimeMillis() + TimeUnit.DAYS.toMillis(1);
-        Boolean lock = redisService.setNX(lockKey, expireMills, TimeUnit.MILLISECONDS);
-        if (!lock) {
-            log.info("活动sku库存加锁失败 {}", lockKey);
-        }
-        return lock;
+      } finally {
+        dbRouter.clear();
+      }
+    });
+  }
+
+  @Override
+  public void cacheActivitySkuStockCount(String cacheKey, Integer stockCount) {
+    if (redisService.isExists(cacheKey)) {
+      return;
+    }
+    redisService.setAtomicLong(cacheKey, stockCount);
+  }
+
+  @Override
+  public boolean subtractionActivitySkuStock(Long sku, String cacheKey, Date endDateTime) {
+    long surplus = redisService.decr(cacheKey);
+    if (surplus == 0) {
+      eventPublisher.publish(activitySkuStockZeroMessageEvent.topic(),
+          activitySkuStockZeroMessageEvent.buildEventMessage(sku));
+      return true;
+    } else if (surplus < 0) {
+      redisService.setAtomicLong(cacheKey, 0);
+      return false;
     }
 
-    @Override
-    public void activitySkuStockConsumeSendQueue(ActivitySkuStockKeyVO activitySkuStockKeyVO) {
-        String cacheKey = Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_KEY;
-        RBlockingQueue<ActivitySkuStockKeyVO> blockingQueue = redisService.getBlockingQueue(cacheKey);
-        RDelayedQueue<ActivitySkuStockKeyVO> delayedQueue = redisService.getDelayedQueue(blockingQueue);
-        delayedQueue.offer(activitySkuStockKeyVO, 3, TimeUnit.SECONDS);
+    String lockKey = cacheKey + Constants.UNDERLINE + surplus;
+    long expireMills =
+        endDateTime.getTime() - System.currentTimeMillis() + TimeUnit.DAYS.toMillis(1);
+    Boolean lock = redisService.setNX(lockKey, expireMills, TimeUnit.MILLISECONDS);
+    if (!lock) {
+      log.info("活动sku库存加锁失败 {}", lockKey);
     }
+    return lock;
+  }
 
-    @Override
-    public ActivitySkuStockKeyVO takeQueueValue() {
-        String cacheKey = Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_KEY;
-        RBlockingQueue<ActivitySkuStockKeyVO> destinationQueue = redisService.getBlockingQueue(cacheKey);
-        return destinationQueue.poll();
-    }
+  @Override
+  public void activitySkuStockConsumeSendQueue(ActivitySkuStockKeyVO activitySkuStockKeyVO) {
+    String cacheKey = Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_KEY;
+    RBlockingQueue<ActivitySkuStockKeyVO> blockingQueue = redisService.getBlockingQueue(cacheKey);
+    RDelayedQueue<ActivitySkuStockKeyVO> delayedQueue = redisService.getDelayedQueue(blockingQueue);
+    delayedQueue.offer(activitySkuStockKeyVO, 3, TimeUnit.SECONDS);
+  }
 
-    @Override
-    public void clearQueueValue() {
-        String cacheKey = Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_KEY;
-        RBlockingQueue<ActivitySkuStockKeyVO> destinationQueue = redisService.getBlockingQueue(cacheKey);
-        RDelayedQueue<ActivitySkuStockKeyVO> delayedQueue = redisService.getDelayedQueue(destinationQueue);
-        delayedQueue.clear();
-        destinationQueue.clear();
-    }
+  @Override
+  public ActivitySkuStockKeyVO takeQueueValue() {
+    String cacheKey = Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_KEY;
+    RBlockingQueue<ActivitySkuStockKeyVO> destinationQueue = redisService.getBlockingQueue(
+        cacheKey);
+    return destinationQueue.poll();
+  }
 
-    @Override
-    public void updateActivitySkuStock(Long sku) {
-        raffleActivitySkuDao.updateActivitySkuStock(sku);
-    }
+  @Override
+  public void clearQueueValue() {
+    String cacheKey = Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_KEY;
+    RBlockingQueue<ActivitySkuStockKeyVO> destinationQueue = redisService.getBlockingQueue(
+        cacheKey);
+    RDelayedQueue<ActivitySkuStockKeyVO> delayedQueue = redisService.getDelayedQueue(
+        destinationQueue);
+    delayedQueue.clear();
+    destinationQueue.clear();
+  }
 
-    @Override
-    public void clearActivitySkuStock(Long sku) {
-        raffleActivitySkuDao.clearActivitySkuStock(sku);
-    }
+  @Override
+  public void updateActivitySkuStock(Long sku) {
+    raffleActivitySkuDao.updateActivitySkuStock(sku);
+  }
 
-    @Override
-    public void saveCreatePartakeOrderAggregate(CreatePartakeOrderAggregate createPartakeOrderAggregate) {
+  @Override
+  public void clearActivitySkuStock(Long sku) {
+    raffleActivitySkuDao.clearActivitySkuStock(sku);
+  }
+
+  @Override
+  public void saveCreatePartakeOrderAggregate(
+      CreatePartakeOrderAggregate createPartakeOrderAggregate) {
+    try {
+      String userId = createPartakeOrderAggregate.getUserId();
+      Long activityId = createPartakeOrderAggregate.getActivityId();
+      RaffleActivityAccountEntity activityAccountEntity = createPartakeOrderAggregate.getActivityAccountEntity();
+      RaffleActivityAccountMonthEntity activityAccountMonthEntity = createPartakeOrderAggregate.getActivityAccountMonthEntity();
+      RaffleActivityAccountDayEntity activityAccountDayEntity = createPartakeOrderAggregate.getActivityAccountDayEntity();
+      UserRaffleOrderEntity userRaffleOrderEntity = createPartakeOrderAggregate.getUserRaffleOrderEntity();
+
+      // 统一切换路由，以下事务内的所有操作，都走一个路由
+      dbRouter.doRouter(userId);
+      transactionTemplate.execute(status -> {
         try {
-            String userId = createPartakeOrderAggregate.getUserId();
-            Long activityId = createPartakeOrderAggregate.getActivityId();
-            RaffleActivityAccountEntity activityAccountEntity = createPartakeOrderAggregate.getActivityAccountEntity();
-            RaffleActivityAccountMonthEntity activityAccountMonthEntity = createPartakeOrderAggregate.getActivityAccountMonthEntity();
-            RaffleActivityAccountDayEntity activityAccountDayEntity = createPartakeOrderAggregate.getActivityAccountDayEntity();
-            UserRaffleOrderEntity userRaffleOrderEntity = createPartakeOrderAggregate.getUserRaffleOrderEntity();
+          // 1. 更新总账户
+          int totalCount = raffleActivityAccountDao.updateActivityAccountSubtractionQuota(
+              RaffleActivityAccountEntity.builder()
+                  .userId(userId)
+                  .activityId(activityId)
+                  .build());
+          if (1 != totalCount) {
+            status.setRollbackOnly();
+            log.warn("写入创建参与活动记录，更新总账户额度不足，异常 userId: {} activityId: {}",
+                userId, activityId);
+            throw new AppException(ResponseCode.ACCOUNT_QUOTA_ERROR.getCode(),
+                ResponseCode.ACCOUNT_QUOTA_ERROR.getInfo());
+          }
 
-            // 统一切换路由，以下事务内的所有操作，都走一个路由
-            dbRouter.doRouter(userId);
-            transactionTemplate.execute(status -> {
-                try {
-                    // 1. 更新总账户
-                    int totalCount = raffleActivityAccountDao.updateActivityAccountSubtractionQuota(
-                            RaffleActivityAccountEntity.builder()
-                                    .userId(userId)
-                                    .activityId(activityId)
-                                    .build());
-                    if (1 != totalCount) {
-                        status.setRollbackOnly();
-                        log.warn("写入创建参与活动记录，更新总账户额度不足，异常 userId: {} activityId: {}", userId, activityId);
-                        throw new AppException(ResponseCode.ACCOUNT_QUOTA_ERROR.getCode(), ResponseCode.ACCOUNT_QUOTA_ERROR.getInfo());
-                    }
+          // 2. 创建或更新月账户，true - 存在则更新，false - 不存在则插入
+          if (createPartakeOrderAggregate.isExistAccountMonth()) {
+            int updateMonthCount = raffleActivityAccountMonthDao.updateActivityAccountMonthSubtractionQuota(
+                RaffleActivityAccountMonthPO.builder()
+                    .userId(userId)
+                    .activityId(activityId)
+                    .month(activityAccountMonthEntity.getMonth())
+                    .build());
+            if (1 != updateMonthCount) {
+              // 未更新成功则回滚
+              status.setRollbackOnly();
+              log.warn(
+                  "写入创建参与活动记录，更新月账户额度不足，异常 userId: {} activityId: {} month: {}",
+                  userId, activityId, activityAccountMonthEntity.getMonth());
+              throw new AppException(ResponseCode.ACCOUNT_MONTH_QUOTA_ERROR.getCode(),
+                  ResponseCode.ACCOUNT_MONTH_QUOTA_ERROR.getInfo());
+            }
+          } else {
+            raffleActivityAccountMonthDao.insertActivityAccountMonth(
+                RaffleActivityAccountMonthPO.builder()
+                    .userId(activityAccountMonthEntity.getUserId())
+                    .activityId(activityAccountMonthEntity.getActivityId())
+                    .month(activityAccountMonthEntity.getMonth())
+                    .monthCount(activityAccountMonthEntity.getMonthCount())
+                    .monthCountSurplus(activityAccountMonthEntity.getMonthCountSurplus() - 1)
+                    .build());
+            // 新创建月账户，则更新总账表中月镜像额度
+            raffleActivityAccountDao.updateActivityAccountMonthSurplusImageQuota(
+                RaffleActivityAccountPO.builder()
+                    .userId(userId)
+                    .activityId(activityId)
+                    .monthCountSurplus(activityAccountEntity.getMonthCountSurplus())
+                    .build());
+          }
 
-                    // 2. 创建或更新月账户，true - 存在则更新，false - 不存在则插入
-                    if (createPartakeOrderAggregate.isExistAccountMonth()) {
-                        int updateMonthCount = raffleActivityAccountMonthDao.updateActivityAccountMonthSubtractionQuota(
-                                RaffleActivityAccountMonthPO.builder()
-                                        .userId(userId)
-                                        .activityId(activityId)
-                                        .month(activityAccountMonthEntity.getMonth())
-                                        .build());
-                        if (1 != updateMonthCount) {
-                            // 未更新成功则回滚
-                            status.setRollbackOnly();
-                            log.warn("写入创建参与活动记录，更新月账户额度不足，异常 userId: {} activityId: {} month: {}", userId, activityId, activityAccountMonthEntity.getMonth());
-                            throw new AppException(ResponseCode.ACCOUNT_MONTH_QUOTA_ERROR.getCode(), ResponseCode.ACCOUNT_MONTH_QUOTA_ERROR.getInfo());
-                        }
-                    } else {
-                        raffleActivityAccountMonthDao.insertActivityAccountMonth(RaffleActivityAccountMonthPO.builder()
-                                .userId(activityAccountMonthEntity.getUserId())
-                                .activityId(activityAccountMonthEntity.getActivityId())
-                                .month(activityAccountMonthEntity.getMonth())
-                                .monthCount(activityAccountMonthEntity.getMonthCount())
-                                .monthCountSurplus(activityAccountMonthEntity.getMonthCountSurplus() - 1)
-                                .build());
-                        // 新创建月账户，则更新总账表中月镜像额度
-                        raffleActivityAccountDao.updateActivityAccountMonthSurplusImageQuota(RaffleActivityAccountPO.builder()
-                                .userId(userId)
-                                .activityId(activityId)
-                                .monthCountSurplus(activityAccountEntity.getMonthCountSurplus())
-                                .build());
-                    }
+          // 3. 创建或更新日账户，true - 存在则更新，false - 不存在则插入
+          if (createPartakeOrderAggregate.isExistAccountDay()) {
+            int updateDayCount = raffleActivityAccountDayDao.updateActivityAccountDaySubtractionQuota(
+                RaffleActivityAccountDayPO.builder()
+                    .userId(userId)
+                    .activityId(activityId)
+                    .day(activityAccountDayEntity.getDay())
+                    .build());
+            if (1 != updateDayCount) {
+              // 未更新成功则回滚
+              status.setRollbackOnly();
+              log.warn(
+                  "写入创建参与活动记录，更新日账户额度不足，异常 userId: {} activityId: {} day: {}",
+                  userId, activityId, activityAccountDayEntity.getDay());
+              throw new AppException(ResponseCode.ACCOUNT_DAY_QUOTA_ERROR.getCode(),
+                  ResponseCode.ACCOUNT_DAY_QUOTA_ERROR.getInfo());
+            }
+          } else {
+            raffleActivityAccountDayDao.insertActivityAccountDay(
+                RaffleActivityAccountDayPO.builder()
+                    .userId(activityAccountDayEntity.getUserId())
+                    .activityId(activityAccountDayEntity.getActivityId())
+                    .day(activityAccountDayEntity.getDay())
+                    .dayCount(activityAccountDayEntity.getDayCount())
+                    .dayCountSurplus(activityAccountDayEntity.getDayCountSurplus() - 1)
+                    .build());
+            // 新创建日账户，则更新总账表中日镜像额度
+            raffleActivityAccountDao.updateActivityAccountDaySurplusImageQuota(
+                RaffleActivityAccountPO.builder()
+                    .userId(userId)
+                    .activityId(activityId)
+                    .dayCountSurplus(activityAccountEntity.getDayCountSurplus())
+                    .build());
+          }
 
-                    // 3. 创建或更新日账户，true - 存在则更新，false - 不存在则插入
-                    if (createPartakeOrderAggregate.isExistAccountDay()) {
-                        int updateDayCount = raffleActivityAccountDayDao.updateActivityAccountDaySubtractionQuota(RaffleActivityAccountDayPO.builder()
-                                .userId(userId)
-                                .activityId(activityId)
-                                .day(activityAccountDayEntity.getDay())
-                                .build());
-                        if (1 != updateDayCount) {
-                            // 未更新成功则回滚
-                            status.setRollbackOnly();
-                            log.warn("写入创建参与活动记录，更新日账户额度不足，异常 userId: {} activityId: {} day: {}", userId, activityId, activityAccountDayEntity.getDay());
-                            throw new AppException(ResponseCode.ACCOUNT_DAY_QUOTA_ERROR.getCode(), ResponseCode.ACCOUNT_DAY_QUOTA_ERROR.getInfo());
-                        }
-                    } else {
-                        raffleActivityAccountDayDao.insertActivityAccountDay(RaffleActivityAccountDayPO.builder()
-                                .userId(activityAccountDayEntity.getUserId())
-                                .activityId(activityAccountDayEntity.getActivityId())
-                                .day(activityAccountDayEntity.getDay())
-                                .dayCount(activityAccountDayEntity.getDayCount())
-                                .dayCountSurplus(activityAccountDayEntity.getDayCountSurplus() - 1)
-                                .build());
-                        // 新创建日账户，则更新总账表中日镜像额度
-                        raffleActivityAccountDao.updateActivityAccountDaySurplusImageQuota(RaffleActivityAccountPO.builder()
-                                .userId(userId)
-                                .activityId(activityId)
-                                .dayCountSurplus(activityAccountEntity.getDayCountSurplus())
-                                .build());
-                    }
+          // 4. 写入参与活动订单
+          userRaffleOrderDao.insert(UserRaffleOrderPO.builder()
+              .userId(userRaffleOrderEntity.getUserId())
+              .activityId(userRaffleOrderEntity.getActivityId())
+              .activityName(userRaffleOrderEntity.getActivityName())
+              .strategyId(userRaffleOrderEntity.getStrategyId())
+              .orderId(userRaffleOrderEntity.getOrderId())
+              .orderTime(userRaffleOrderEntity.getOrderTime())
+              .orderState(userRaffleOrderEntity.getOrderState().getCode())
+              .build());
 
-                    // 4. 写入参与活动订单
-                    userRaffleOrderDao.insert(UserRaffleOrderPO.builder()
-                            .userId(userRaffleOrderEntity.getUserId())
-                            .activityId(userRaffleOrderEntity.getActivityId())
-                            .activityName(userRaffleOrderEntity.getActivityName())
-                            .strategyId(userRaffleOrderEntity.getStrategyId())
-                            .orderId(userRaffleOrderEntity.getOrderId())
-                            .orderTime(userRaffleOrderEntity.getOrderTime())
-                            .orderState(userRaffleOrderEntity.getOrderState().getCode())
-                            .build());
-
-                    return 1;
-                } catch (DuplicateKeyException e) {
-                    status.setRollbackOnly();
-                    log.error("写入创建参与活动记录，唯一索引冲突 userId: {} activityId: {}", userId, activityId, e);
-                    throw new AppException(ResponseCode.INDEX_DUP.getCode(), e);
-                }
-            });
-        } finally {
-            dbRouter.clear();
+          return 1;
+        } catch (DuplicateKeyException e) {
+          status.setRollbackOnly();
+          log.error("写入创建参与活动记录，唯一索引冲突 userId: {} activityId: {}", userId,
+              activityId, e);
+          throw new AppException(ResponseCode.INDEX_DUP.getCode(), e);
         }
-
+      });
+    } finally {
+      dbRouter.clear();
     }
 
-    @Override
-    public UserRaffleOrderEntity queryNoUsedRaffleOrder(PartakeRaffleActivityEntity partakeRaffleActivityEntity) {
-        // 查询数据
-        UserRaffleOrderPO userRaffleOrderReq = new UserRaffleOrderPO();
-        userRaffleOrderReq.setUserId(partakeRaffleActivityEntity.getUserId());
-        userRaffleOrderReq.setActivityId(partakeRaffleActivityEntity.getActivityId());
-        UserRaffleOrderPO userRaffleOrderRes = userRaffleOrderDao.queryNoUsedRaffleOrder(userRaffleOrderReq);
-        if (null == userRaffleOrderRes) return null;
-        // 封装结果
-        UserRaffleOrderEntity userRaffleOrderEntity = new UserRaffleOrderEntity();
-        userRaffleOrderEntity.setUserId(userRaffleOrderRes.getUserId());
-        userRaffleOrderEntity.setActivityId(userRaffleOrderRes.getActivityId());
-        userRaffleOrderEntity.setActivityName(userRaffleOrderRes.getActivityName());
-        userRaffleOrderEntity.setStrategyId(userRaffleOrderRes.getStrategyId());
-        userRaffleOrderEntity.setOrderId(userRaffleOrderRes.getOrderId());
-        userRaffleOrderEntity.setOrderTime(userRaffleOrderRes.getOrderTime());
-        userRaffleOrderEntity.setOrderState(UserRaffleOrderStateVO.valueOf(userRaffleOrderRes.getOrderState()));
-        return userRaffleOrderEntity;
+  }
+
+  @Override
+  public UserRaffleOrderEntity queryNoUsedRaffleOrder(
+      PartakeRaffleActivityEntity partakeRaffleActivityEntity) {
+    // 查询数据
+    UserRaffleOrderPO userRaffleOrderReq = new UserRaffleOrderPO();
+    userRaffleOrderReq.setUserId(partakeRaffleActivityEntity.getUserId());
+    userRaffleOrderReq.setActivityId(partakeRaffleActivityEntity.getActivityId());
+    UserRaffleOrderPO userRaffleOrderRes = userRaffleOrderDao.queryNoUsedRaffleOrder(
+        userRaffleOrderReq);
+    if (null == userRaffleOrderRes) {
+      return null;
+    }
+    // 封装结果
+    UserRaffleOrderEntity userRaffleOrderEntity = new UserRaffleOrderEntity();
+    userRaffleOrderEntity.setUserId(userRaffleOrderRes.getUserId());
+    userRaffleOrderEntity.setActivityId(userRaffleOrderRes.getActivityId());
+    userRaffleOrderEntity.setActivityName(userRaffleOrderRes.getActivityName());
+    userRaffleOrderEntity.setStrategyId(userRaffleOrderRes.getStrategyId());
+    userRaffleOrderEntity.setOrderId(userRaffleOrderRes.getOrderId());
+    userRaffleOrderEntity.setOrderTime(userRaffleOrderRes.getOrderTime());
+    userRaffleOrderEntity.setOrderState(
+        UserRaffleOrderStateVO.valueOf(userRaffleOrderRes.getOrderState()));
+    return userRaffleOrderEntity;
+  }
+
+  @Override
+  public RaffleActivityAccountEntity queryRaffleActivityAccountByUserId(String userId,
+      Long activityId) {
+    // 1. 查询账户
+    RaffleActivityAccountPO raffleActivityAccountReq = new RaffleActivityAccountPO();
+    raffleActivityAccountReq.setUserId(userId);
+    raffleActivityAccountReq.setActivityId(activityId);
+    RaffleActivityAccountPO raffleActivityAccountRes = raffleActivityAccountDao.queryActivityAccountByUserId(
+        raffleActivityAccountReq);
+    if (null == raffleActivityAccountRes) {
+      return null;
+    }
+    // 2. 转换对象
+    return RaffleActivityAccountEntity.builder()
+        .userId(raffleActivityAccountRes.getUserId())
+        .activityId(raffleActivityAccountRes.getActivityId())
+        .totalCount(raffleActivityAccountRes.getTotalCount())
+        .totalCountSurplus(raffleActivityAccountRes.getTotalCountSurplus())
+        .dayCount(raffleActivityAccountRes.getDayCount())
+        .dayCountSurplus(raffleActivityAccountRes.getDayCountSurplus())
+        .monthCount(raffleActivityAccountRes.getMonthCount())
+        .monthCountSurplus(raffleActivityAccountRes.getMonthCountSurplus())
+        .build();
+  }
+
+  @Override
+  public RaffleActivityAccountMonthEntity queryActivityAccountMonthByUserId(String userId,
+      Long activityId, String month) {
+    // 1. 查询账户
+    RaffleActivityAccountMonthPO raffleActivityAccountMonthReq = new RaffleActivityAccountMonthPO();
+    raffleActivityAccountMonthReq.setUserId(userId);
+    raffleActivityAccountMonthReq.setActivityId(activityId);
+    raffleActivityAccountMonthReq.setMonth(month);
+    RaffleActivityAccountMonthPO raffleActivityAccountMonthRes = raffleActivityAccountMonthDao.queryActivityAccountMonthByUserId(
+        raffleActivityAccountMonthReq);
+    if (null == raffleActivityAccountMonthRes) {
+      return null;
+    }
+    // 2. 转换对象
+    return RaffleActivityAccountMonthEntity.builder()
+        .userId(raffleActivityAccountMonthRes.getUserId())
+        .activityId(raffleActivityAccountMonthRes.getActivityId())
+        .month(raffleActivityAccountMonthRes.getMonth())
+        .monthCount(raffleActivityAccountMonthRes.getMonthCount())
+        .monthCountSurplus(raffleActivityAccountMonthRes.getMonthCountSurplus())
+        .build();
+  }
+
+  @Override
+  public RaffleActivityAccountDayEntity queryActivityAccountDayByUserId(String userId,
+      Long activityId, String day) {
+    // 1. 查询账户
+    RaffleActivityAccountDayPO raffleActivityAccountDayReq = new RaffleActivityAccountDayPO();
+    raffleActivityAccountDayReq.setUserId(userId);
+    raffleActivityAccountDayReq.setActivityId(activityId);
+    raffleActivityAccountDayReq.setDay(day);
+    RaffleActivityAccountDayPO raffleActivityAccountDayRes = raffleActivityAccountDayDao.queryActivityAccountDayByUserId(
+        raffleActivityAccountDayReq);
+    if (null == raffleActivityAccountDayRes) {
+      return null;
+    }
+    // 2. 转换对象
+    return RaffleActivityAccountDayEntity.builder()
+        .userId(raffleActivityAccountDayRes.getUserId())
+        .activityId(raffleActivityAccountDayRes.getActivityId())
+        .day(raffleActivityAccountDayRes.getDay())
+        .dayCount(raffleActivityAccountDayRes.getDayCount())
+        .dayCountSurplus(raffleActivityAccountDayRes.getDayCountSurplus())
+        .build();
+  }
+
+  @Override
+  public List<RaffleActivitySkuEntity> queryActivitySkuListByActivityId(Long activityId) {
+    List<RaffleActivitySkuPO> raffleActivitySkus = raffleActivitySkuDao.queryActivitySkuListByActivityId(
+        activityId);
+    List<RaffleActivitySkuEntity> activitySkuEntities = new ArrayList<>(raffleActivitySkus.size());
+    for (RaffleActivitySkuPO raffleActivitySku : raffleActivitySkus) {
+      RaffleActivitySkuEntity activitySkuEntity = new RaffleActivitySkuEntity();
+      activitySkuEntity.setSku(raffleActivitySku.getSku());
+      activitySkuEntity.setActivityCountId(raffleActivitySku.getActivityCountId());
+      activitySkuEntity.setStockCount(raffleActivitySku.getStockCount());
+      activitySkuEntity.setStockCountSurplus(raffleActivitySku.getStockCountSurplus());
+      activitySkuEntities.add(activitySkuEntity);
+    }
+    return activitySkuEntities;
+  }
+
+  @Override
+  public RaffleActivityAccountEntity queryActivityAccountEntity(Long activityId, String userId) {
+    // 1. 查询总账户额度
+    RaffleActivityAccountPO raffleActivityAccount = raffleActivityAccountDao.queryActivityAccountByUserId(RaffleActivityAccountPO.builder()
+        .activityId(activityId)
+        .userId(userId)
+        .build());
+
+    if (null == raffleActivityAccount) {
+      return RaffleActivityAccountEntity.builder()
+          .activityId(activityId)
+          .userId(userId)
+          .totalCount(0)
+          .totalCountSurplus(0)
+          .monthCount(0)
+          .monthCountSurplus(0)
+          .dayCount(0)
+          .dayCountSurplus(0)
+          .build();
     }
 
-    @Override
-    public RaffleActivityAccountEntity queryRaffleActivityAccountByUserId(String userId, Long activityId) {
-        // 1. 查询账户
-        RaffleActivityAccountPO raffleActivityAccountReq = new RaffleActivityAccountPO();
-        raffleActivityAccountReq.setUserId(userId);
-        raffleActivityAccountReq.setActivityId(activityId);
-        RaffleActivityAccountPO raffleActivityAccountRes = raffleActivityAccountDao.queryActivityAccountByUserId(raffleActivityAccountReq);
-        if (null == raffleActivityAccountRes) return null;
-        // 2. 转换对象
-        return RaffleActivityAccountEntity.builder()
-                .userId(raffleActivityAccountRes.getUserId())
-                .activityId(raffleActivityAccountRes.getActivityId())
-                .totalCount(raffleActivityAccountRes.getTotalCount())
-                .totalCountSurplus(raffleActivityAccountRes.getTotalCountSurplus())
-                .dayCount(raffleActivityAccountRes.getDayCount())
-                .dayCountSurplus(raffleActivityAccountRes.getDayCountSurplus())
-                .monthCount(raffleActivityAccountRes.getMonthCount())
-                .monthCountSurplus(raffleActivityAccountRes.getMonthCountSurplus())
-                .build();
+    // 2. 查询月账户额度
+    RaffleActivityAccountMonthPO raffleActivityAccountMonth = raffleActivityAccountMonthDao.queryActivityAccountMonthByUserId(RaffleActivityAccountMonthPO.builder()
+        .activityId(activityId)
+        .userId(userId)
+        .build());
+
+    // 3. 查询日账户额度
+    RaffleActivityAccountDayPO raffleActivityAccountDay = raffleActivityAccountDayDao.queryActivityAccountDayByUserId(RaffleActivityAccountDayPO.builder()
+        .activityId(activityId)
+        .userId(userId)
+        .build());
+
+    // 组装对象
+    RaffleActivityAccountEntity activityAccountEntity = new RaffleActivityAccountEntity();
+    activityAccountEntity.setUserId(userId);
+    activityAccountEntity.setActivityId(activityId);
+    activityAccountEntity.setTotalCount(raffleActivityAccount.getTotalCount());
+    activityAccountEntity.setTotalCountSurplus(raffleActivityAccount.getTotalCountSurplus());
+
+    // 如果没有创建日账户，则从总账户中获取日总额度填充。「当新创建日账户时，会获得总账户额度」
+    if (null == raffleActivityAccountDay) {
+      activityAccountEntity.setDayCount(raffleActivityAccount.getDayCount());
+      activityAccountEntity.setDayCountSurplus(raffleActivityAccount.getDayCount());
+    } else {
+      activityAccountEntity.setDayCount(raffleActivityAccountDay.getDayCount());
+      activityAccountEntity.setDayCountSurplus(raffleActivityAccountDay.getDayCountSurplus());
     }
 
-    @Override
-    public RaffleActivityAccountMonthEntity queryActivityAccountMonthByUserId(String userId, Long activityId, String month) {
-        // 1. 查询账户
-        RaffleActivityAccountMonthPO raffleActivityAccountMonthReq = new RaffleActivityAccountMonthPO();
-        raffleActivityAccountMonthReq.setUserId(userId);
-        raffleActivityAccountMonthReq.setActivityId(activityId);
-        raffleActivityAccountMonthReq.setMonth(month);
-        RaffleActivityAccountMonthPO raffleActivityAccountMonthRes = raffleActivityAccountMonthDao.queryActivityAccountMonthByUserId(raffleActivityAccountMonthReq);
-        if (null == raffleActivityAccountMonthRes) return null;
-        // 2. 转换对象
-        return RaffleActivityAccountMonthEntity.builder()
-                .userId(raffleActivityAccountMonthRes.getUserId())
-                .activityId(raffleActivityAccountMonthRes.getActivityId())
-                .month(raffleActivityAccountMonthRes.getMonth())
-                .monthCount(raffleActivityAccountMonthRes.getMonthCount())
-                .monthCountSurplus(raffleActivityAccountMonthRes.getMonthCountSurplus())
-                .build();
+    // 如果没有创建月账户，则从总账户中获取月总额度填充。「当新创建日账户时，会获得总账户额度」
+    if (null == raffleActivityAccountMonth) {
+      activityAccountEntity.setMonthCount(raffleActivityAccount.getMonthCount());
+      activityAccountEntity.setMonthCountSurplus(raffleActivityAccount.getMonthCount());
+    } else {
+      activityAccountEntity.setMonthCount(raffleActivityAccountMonth.getMonthCount());
+      activityAccountEntity.setMonthCountSurplus(raffleActivityAccountMonth.getMonthCountSurplus());
     }
 
-    @Override
-    public RaffleActivityAccountDayEntity queryActivityAccountDayByUserId(String userId, Long activityId, String day) {
-        // 1. 查询账户
-        RaffleActivityAccountDayPO raffleActivityAccountDayReq = new RaffleActivityAccountDayPO();
-        raffleActivityAccountDayReq.setUserId(userId);
-        raffleActivityAccountDayReq.setActivityId(activityId);
-        raffleActivityAccountDayReq.setDay(day);
-        RaffleActivityAccountDayPO raffleActivityAccountDayRes = raffleActivityAccountDayDao.queryActivityAccountDayByUserId(raffleActivityAccountDayReq);
-        if (null == raffleActivityAccountDayRes) return null;
-        // 2. 转换对象
-        return RaffleActivityAccountDayEntity.builder()
-                .userId(raffleActivityAccountDayRes.getUserId())
-                .activityId(raffleActivityAccountDayRes.getActivityId())
-                .day(raffleActivityAccountDayRes.getDay())
-                .dayCount(raffleActivityAccountDayRes.getDayCount())
-                .dayCountSurplus(raffleActivityAccountDayRes.getDayCountSurplus())
-                .build();
-    }
+    return activityAccountEntity;
+  }
 
-    @Override
-    public List<RaffleActivitySkuEntity> queryActivitySkuListByActivityId(Long activityId) {
-        List<RaffleActivitySkuPO> raffleActivitySkus = raffleActivitySkuDao.queryActivitySkuListByActivityId(activityId);
-        List<RaffleActivitySkuEntity> activitySkuEntities = new ArrayList<>(raffleActivitySkus.size());
-        for (RaffleActivitySkuPO raffleActivitySku:raffleActivitySkus){
-            RaffleActivitySkuEntity activitySkuEntity = new RaffleActivitySkuEntity();
-            activitySkuEntity.setSku(raffleActivitySku.getSku());
-            activitySkuEntity.setActivityCountId(raffleActivitySku.getActivityCountId());
-            activitySkuEntity.setStockCount(raffleActivitySku.getStockCount());
-            activitySkuEntity.setStockCountSurplus(raffleActivitySku.getStockCountSurplus());
-            activitySkuEntities.add(activitySkuEntity);
-        }
-        return activitySkuEntities;
-    }
+  @Override
+  public Integer queryRaffleActivityAccountPartakeCount(Long activityId, String userId) {
+    RaffleActivityAccountPO raffleActivityAccountPO = raffleActivityAccountDao.queryActivityAccountByUserId(
+        RaffleActivityAccountPO.builder().userId(userId).activityId(activityId).build());
+    return raffleActivityAccountPO.getTotalCount() - raffleActivityAccountPO.getTotalCountSurplus();
+  }
 
 }

@@ -4,6 +4,8 @@ import com.hengyuss.api.dto.RaffleAwardListRequestDTO;
 import com.hengyuss.api.dto.RaffleAwardListResponseDTO;
 import com.hengyuss.api.dto.RaffleStrategyRequestDTO;
 import com.hengyuss.api.dto.RaffleStrategyResponseDTO;
+import com.hengyuss.api.dto.RaffleStrategyRuleWeightRequestDTO;
+import com.hengyuss.api.dto.RaffleStrategyRuleWeightResponseDTO;
 import com.hengyuss.api.response.Response;
 
 import java.util.List;
@@ -27,5 +29,7 @@ public interface IRaffleStrategyService {
      * @return 抽奖结果
      */
     Response<RaffleStrategyResponseDTO> randomRaffle(RaffleStrategyRequestDTO requestDTO);
+
+    Response<List<RaffleStrategyRuleWeightResponseDTO>> queryRaffleStrategyRuleWeight(RaffleStrategyRuleWeightRequestDTO requestDTO);
 
 }

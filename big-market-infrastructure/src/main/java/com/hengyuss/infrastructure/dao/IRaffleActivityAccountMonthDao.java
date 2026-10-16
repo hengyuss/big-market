@@ -27,4 +27,6 @@ public interface IRaffleActivityAccountMonthDao {
     void insertActivityAccountMonth(RaffleActivityAccountMonthPO build);
 
     int updateActivityAccountMonthSubtractionQuota(RaffleActivityAccountMonthPO build);
+
+  void addAccountQuota(RaffleActivityAccountMonthPO raffleActivityAccountMonth);
 }

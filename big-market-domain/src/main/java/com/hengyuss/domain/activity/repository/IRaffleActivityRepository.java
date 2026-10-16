@@ -43,4 +43,8 @@ public interface IRaffleActivityRepository {
     RaffleActivityAccountDayEntity queryActivityAccountDayByUserId(String userId, Long activityId, String day);
 
     List<RaffleActivitySkuEntity> queryActivitySkuListByActivityId(Long activityId);
+
+  RaffleActivityAccountEntity queryActivityAccountEntity(Long activityId, String userId);
+
+  Integer queryRaffleActivityAccountPartakeCount(Long activityId, String userId);
 }

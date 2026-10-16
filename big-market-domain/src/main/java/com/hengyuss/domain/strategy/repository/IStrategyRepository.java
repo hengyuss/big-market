@@ -4,6 +4,7 @@ import com.hengyuss.domain.strategy.model.entity.StrategyAwardEntity;
 import com.hengyuss.domain.strategy.model.entity.StrategyEntity;
 import com.hengyuss.domain.strategy.model.entity.StrategyRuleEntity;
 import com.hengyuss.domain.strategy.model.vo.RuleTreeVO;
+import com.hengyuss.domain.strategy.model.vo.RuleWeightVO;
 import com.hengyuss.domain.strategy.model.vo.StrategyAwardStockKeyVO;
 import com.hengyuss.domain.strategy.model.vo.StrategyRuleModelVo;
 
@@ -47,4 +48,11 @@ public interface IStrategyRepository {
     StrategyAwardEntity queryStrategyAwardEntity(Long strategyId, Integer awardId);
 
     Integer queryTodayUserRaffleCount(String userId, Long strategyId);
+
+  Integer queryActivityAccountTotalUseCount(String userId, Long strategyId);
+
+  Map<String, Integer> queryAwardRuleLockCount(String[] treeIds);
+
+  List<RuleWeightVO> queryAwardRuleWeight(Long strategyId);
+
 }

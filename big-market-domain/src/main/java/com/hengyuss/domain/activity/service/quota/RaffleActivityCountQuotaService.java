@@ -75,4 +75,15 @@ public class RaffleActivityCountQuotaService extends AbstractRaffleActivityCount
     public void clearActivitySkuStock(Long sku) {
         activityRepository.clearActivitySkuStock(sku);
     }
+
+  @Override
+  public RaffleActivityAccountEntity queryActivityAccountEntity(Long activityId, String userId) {
+
+      return activityRepository.queryActivityAccountEntity(activityId, userId);
+  }
+
+  @Override
+  public Integer queryRaffleActivityAccountPartakeCount(Long activityId, String userId) {
+      return activityRepository.queryRaffleActivityAccountPartakeCount(activityId, userId);
+  }
 }

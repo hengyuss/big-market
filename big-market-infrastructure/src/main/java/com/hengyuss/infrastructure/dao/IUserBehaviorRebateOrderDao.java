@@ -2,7 +2,9 @@ package com.hengyuss.infrastructure.dao;
 
 import cn.bugstack.middleware.db.router.annotation.DBRouter;
 import cn.bugstack.middleware.db.router.annotation.DBRouterStrategy;
+import com.hengyuss.domain.rebate.model.entity.BehaviorRebateOrderEntity;
 import com.hengyuss.infrastructure.dao.po.UserBehaviorRebateOrderPO;
+import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 
 /**
@@ -22,4 +24,6 @@ public interface IUserBehaviorRebateOrderDao {
     @DBRouter(key = "userId")
     UserBehaviorRebateOrderPO queryByBizId(UserBehaviorRebateOrderPO po);
 
+    @DBRouter
+  List<UserBehaviorRebateOrderPO> queryOrderByOutBusinessNo(UserBehaviorRebateOrderPO userBehaviorRebateOrderPO);
 }

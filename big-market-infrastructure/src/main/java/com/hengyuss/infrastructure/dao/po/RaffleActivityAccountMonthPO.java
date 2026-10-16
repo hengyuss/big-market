@@ -1,5 +1,6 @@
 package com.hengyuss.infrastructure.dao.po;
 
+import java.text.SimpleDateFormat;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -16,6 +17,7 @@ import java.util.Date;
 @Builder
 public class RaffleActivityAccountMonthPO {
 
+  private final SimpleDateFormat dateFormatMonth = new SimpleDateFormat("yyyy-MM");
     /** 自增ID */
     private Long id;
 
@@ -40,4 +42,7 @@ public class RaffleActivityAccountMonthPO {
     /** 更新时间 */
     private Date updateTime;
 
+  public String currentMonth() {
+    return dateFormatMonth.format(new Date());
+  }
 }

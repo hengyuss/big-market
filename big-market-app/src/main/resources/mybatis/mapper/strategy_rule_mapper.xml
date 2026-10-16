@@ -36,5 +36,13 @@
         </if>
     </select>
 
+  <select id="queryStrategyRuleValueByPO" parameterType="com.hengyuss.infrastructure.dao.po.StrategyRulePO" resultType="java.lang.String">
+    select rule_value from strategy_rule
+    where strategy_id = #{strategyId} and rule_model = #{ruleModel}
+    <if test="awardId != null">
+      and award_id = #{awardId}
+    </if>
+  </select>
+
 
 </mapper>

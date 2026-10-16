@@ -6,11 +6,13 @@ import com.hengyuss.domain.strategy.model.entity.RuleMatterEntity;
 import com.hengyuss.domain.strategy.model.entity.StrategyAwardEntity;
 import com.hengyuss.domain.strategy.model.vo.RuleLogicCheckTypeVO;
 import com.hengyuss.domain.strategy.model.vo.RuleTreeVO;
+import com.hengyuss.domain.strategy.model.vo.RuleWeightVO;
 import com.hengyuss.domain.strategy.model.vo.StrategyAwardStockKeyVO;
 import com.hengyuss.domain.strategy.model.vo.StrategyRuleModelVo;
 import com.hengyuss.domain.strategy.repository.IStrategyRepository;
 import com.hengyuss.domain.strategy.service.AbstractRaffleStrategy;
 import com.hengyuss.domain.strategy.service.IRaffleAward;
+import com.hengyuss.domain.strategy.service.IRaffleRule;
 import com.hengyuss.domain.strategy.service.IRaffleStock;
 import com.hengyuss.domain.strategy.service.armory.IStrategyDispatch;
 import com.hengyuss.domain.strategy.service.rule.chain.ILogicChain;
@@ -31,7 +33,8 @@ import java.util.stream.Collectors;
 
 @Slf4j
 @Service
-public class DefaultRaffleStrategy extends AbstractRaffleStrategy implements IRaffleAward, IRaffleStock {
+public class DefaultRaffleStrategy extends AbstractRaffleStrategy implements IRaffleAward, IRaffleStock,
+    IRaffleRule {
 
     @Resource
     private DefaultLogicFactory logicFactory;
@@ -95,4 +98,21 @@ public class DefaultRaffleStrategy extends AbstractRaffleStrategy implements IRa
     public List<StrategyAwardEntity> queryRaffleStrategyAwardList(Long strategyId) {
         return repository.queryStrategyAwardList(strategyId);
     }
+
+  @Override
+  public Map<String, Integer> queryAwardRuleLockCount(String[] treeIds) {
+    return repository.queryAwardRuleLockCount(treeIds);
+  }
+
+  @Override
+  public List<RuleWeightVO> queryAwardRuleWeight(Long strategyId) {
+    return repository.queryAwardRuleWeight(strategyId);
+  }
+
+  @Override
+  public List<RuleWeightVO> queryAwardRuleWeightByActivityId(Long activityId) {
+    Long strategyId = repository.queryStrategyIdByActivityId(activityId);
+    return queryAwardRuleWeight(strategyId);
+  }
+
 }
