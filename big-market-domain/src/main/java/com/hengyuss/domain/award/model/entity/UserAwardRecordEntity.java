@@ -41,4 +41,6 @@ public class UserAwardRecordEntity {
     /** 奖品状态：create、completed */
     private AwardStateVO awardState;
 
+    private String awardConfig;
+
 }

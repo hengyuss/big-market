@@ -2,15 +2,20 @@ package com.hengyuss.infrastructure.repository;
 
 import cn.bugstack.middleware.db.router.strategy.IDBRouterStrategy;
 import com.alibaba.fastjson.JSON;
+import com.hengyuss.domain.award.model.aggregate.GiveOutPrizesAggregate;
 import com.hengyuss.domain.award.model.aggregate.UserAwardRecordAggregate;
 import com.hengyuss.domain.award.model.entity.TaskEntity;
 import com.hengyuss.domain.award.model.entity.UserAwardRecordEntity;
+import com.hengyuss.domain.award.model.entity.UserCreditAwardEntity;
 import com.hengyuss.domain.award.repository.IAwardRepository;
+import com.hengyuss.infrastructure.dao.IAwardDao;
 import com.hengyuss.infrastructure.dao.ITaskDao;
 import com.hengyuss.infrastructure.dao.IUserAwardRecordDao;
+import com.hengyuss.infrastructure.dao.IUserCreditAccountDao;
 import com.hengyuss.infrastructure.dao.IUserRaffleOrderDao;
 import com.hengyuss.infrastructure.dao.po.TaskPO;
 import com.hengyuss.infrastructure.dao.po.UserAwardRecordPO;
+import com.hengyuss.infrastructure.dao.po.UserCreditAccountPO;
 import com.hengyuss.infrastructure.dao.po.UserRaffleOrderPO;
 import com.hengyuss.infrastructure.event.EventPublisher;
 import com.hengyuss.types.enums.ResponseCode;
@@ -39,6 +44,12 @@ public class AwardRepository implements IAwardRepository {
     private EventPublisher eventPublisher;
     @Resource
     private IUserRaffleOrderDao userRaffleOrderDao;
+    @Resource
+    private IAwardDao awardDao;
+    @Resource
+    private IUserAwardRecordDao userRecordDao;
+    @Resource
+    private IUserCreditAccountDao userCreditAccountDao;
 
 
     @Override
@@ -106,4 +117,60 @@ public class AwardRepository implements IAwardRepository {
         }
 
     }
+
+  @Override
+  public String queryAwardConfig(Integer awardId) {
+    return awardDao.queryAwardConfigByAwardId(awardId);
+  }
+
+  @Override
+  public void saveGiveOutPrizesAggregate(GiveOutPrizesAggregate giveOutPrizesAggregate) {
+    String userId = giveOutPrizesAggregate.getUserId();
+    UserAwardRecordEntity userAwardRecord = giveOutPrizesAggregate.getUserAwardRecord();
+    UserCreditAwardEntity userCreditAwardEntity = giveOutPrizesAggregate.getUserCreditAwardEntity();
+
+    UserAwardRecordPO userAwardRecordPO = new UserAwardRecordPO();
+    userAwardRecordPO.setUserId(userId);
+    userAwardRecordPO.setOrderId(userAwardRecord.getOrderId());
+    userAwardRecordPO.setAwardState(userAwardRecord.getAwardState().getCode());
+
+    UserCreditAccountPO userCreditAccountPO = new UserCreditAccountPO();
+    userCreditAccountPO.setUserId(userId);
+    userCreditAccountPO.setTotalAmount(userCreditAwardEntity.getCreditAmount());
+    userCreditAccountPO.setAvailableAmount(userCreditAwardEntity.getCreditAmount());
+
+
+    try {
+      dbRouter.doRouter(userId);
+      transactionTemplate.execute(status -> {
+        try {
+          int updateAccountCount = userCreditAccountDao.updateAddAmount(userCreditAccountPO);
+          if (0 == updateAccountCount) {
+            userCreditAccountDao.insert(userCreditAccountPO);
+          }
+
+          // 更新奖品记录
+          int updateAwardCount = userAwardRecordDao.updateAwardRecordCompletedState(userAwardRecordReq);
+          if (0 == updateAwardCount) {
+            log.warn("更新中奖记录，重复更新拦截 userId:{} giveOutPrizesAggregate:{}", userId, JSON.toJSONString(giveOutPrizesAggregate));
+            status.setRollbackOnly();
+          }
+
+          return 1;
+        }catch (DuplicateKeyException e){
+          status.setRollbackOnly();
+          log.error("更新中奖记录,唯一索引冲突 userId: {}", userId, e);
+          throw new AppException(ResponseCode.INDEX_DUP.getCode(), e);
+        }
+      });
+    }finally {
+      dbRouter.clear();
+    }
+
+  }
+
+  @Override
+  public String queryAwardKey(Integer awardId) {
+      return awardDao.queryAwardKeyByAwardId(awardId);
+  }
 }

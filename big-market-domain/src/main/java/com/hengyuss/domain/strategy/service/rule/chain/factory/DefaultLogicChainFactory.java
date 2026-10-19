@@ -42,6 +42,7 @@ public class DefaultLogicChainFactory {
     public static class StrategyAwardVO{
         private Integer awardId;
         private String logicModel;
+        private String awardRuleValue;
     }
 
 

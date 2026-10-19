@@ -115,6 +115,7 @@ public class IRaffleActivityController implements IRaffleActivityService {
           .awardId(raffleAwardEntity.getAwardId())
           .awardTitle(raffleAwardEntity.getAwardTitle())
           .awardTime(new Date())
+          .awardConfig(raffleAwardEntity.getAwardConfig())
           .awardState(AwardStateVO.create)
           .build();
       awardService.saveUserAwardRecord(userAwardRecord);

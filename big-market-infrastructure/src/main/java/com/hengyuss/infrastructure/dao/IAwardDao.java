@@ -6,4 +6,8 @@ import org.apache.ibatis.annotations.Mapper;
 @Mapper
 public interface IAwardDao {
     AwardPO queryByPrimaryId(Long id);
+
+  String queryAwardConfigByAwardId(Integer awardId);
+
+  String queryAwardKeyByAwardId(Integer awardId);
 }

@@ -35,6 +35,7 @@ public class BlackListLogicChain extends AbstractLogicChain {
                 return DefaultLogicChainFactory.StrategyAwardVO.builder()
                         .awardId(awardId)
                         .logicModel(DefaultLogicChainFactory.LogicModel.RULE_BLACKLIST.getCode())
+                    .awardRuleValue("0.01,1")
                         .build();
             }
         }

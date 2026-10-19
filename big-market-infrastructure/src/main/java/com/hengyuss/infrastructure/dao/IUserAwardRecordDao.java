@@ -13,12 +13,17 @@ import org.apache.ibatis.annotations.Param;
 @DBRouterStrategy(splitTable = true)
 public interface IUserAwardRecordDao {
 
-    UserAwardRecordPO queryByPrimaryId(@Param("id") Long id);
+  UserAwardRecordPO queryByPrimaryId(@Param("id") Long id);
 
-    UserAwardRecordPO queryByOrderId(@Param("orderId") String orderId);
+  UserAwardRecordPO queryByOrderId(@Param("orderId") String orderId);
 
-    /** 新增记录，返回影响行数并回填自增ID。 */
-    @DBRouter(key = "userId")
-    int insert(UserAwardRecordPO po);
+  /**
+   * 新增记录，返回影响行数并回填自增ID。
+   */
+  @DBRouter(key = "userId")
+  int insert(UserAwardRecordPO po);
+
+
+  int updateAwardRecordCompletedState(UserAwardRecordPO userAwardRecordReq);
 
 }

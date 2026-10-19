@@ -46,6 +46,7 @@ public abstract class AbstractRaffleStrategy implements IRaffleStrategy {
         if (!DefaultLogicChainFactory.LogicModel.RULE_DEFAULT.getCode().equals(strategyAwardVO.getLogicModel())) {
             return RaffleAwardEntity.builder()
                     .awardId(strategyAwardVO.getAwardId())
+                .awardConfig(strategyAwardVO.getAwardRuleValue())
                     .build();
         }
 
