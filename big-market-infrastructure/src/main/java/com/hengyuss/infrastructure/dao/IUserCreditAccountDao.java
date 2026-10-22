@@ -21,4 +21,5 @@ public interface IUserCreditAccountDao {
     @DBRouter(key = "userId")
     int updateAddAmount(UserCreditAccountPO po);
 
+  UserCreditAccountPO queryUserCreditAccount(UserCreditAccountPO userCreditAccountReq);
 }

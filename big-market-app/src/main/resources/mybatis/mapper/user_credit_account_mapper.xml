@@ -25,7 +25,12 @@
         limit 1
     </select>
 
-    <insert id="insert" parameterType="com.hengyuss.infrastructure.dao.po.UserCreditAccountPO"
+  <select id="queryUserCreditAccount" parameterType="com.hengyuss.infrastructure.dao.po.UserCreditAccount" resultMap="dataMap">
+    select user_id, total_amount, available_amount, account_status from user_credit_account
+    where user_id = #{userId}
+  </select>
+
+  <insert id="insert" parameterType="com.hengyuss.infrastructure.dao.po.UserCreditAccountPO"
             useGeneratedKeys="true" keyProperty="id" keyColumn="id">
         insert into user_credit_account
             (user_id, total_amount, available_amount, account_status)

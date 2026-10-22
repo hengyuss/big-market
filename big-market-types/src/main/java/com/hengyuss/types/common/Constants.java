@@ -10,6 +10,7 @@ public class Constants {
     public static class RedisKey {
 
       public static final String STRATEGY_RULE_WEIGHT_KEY = "strategy_rule_weight_key_";
+      public static final String USER_CREDIT_ACCOUNT_LOCK = "user_credit_account_lock_";
       public static String ACTIVITY_SKU_COUNT_QUERY_KEY = "bug_market_activity_sku_count_query_key";
         public static String ACTIVITY_SKU_STOCK_COUNT_KEY = "big_market_activity_sku_stock_count_key_";
         public static String STRATEGY_AWARD_KEY = "big_market_strategy_award_key_";
