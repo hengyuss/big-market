@@ -5,8 +5,12 @@ import com.hengyuss.domain.activity.model.aggregate.CreateQuotaOrderAggregate;
 import com.hengyuss.domain.activity.model.entity.*;
 import com.hengyuss.domain.activity.repository.IRaffleActivityRepository;
 import com.hengyuss.domain.activity.service.IRaffleActivityCountQuotaService;
+import com.hengyuss.domain.activity.service.quota.policy.ITradePolicy;
 import com.hengyuss.domain.activity.service.quota.rule.chain.IRaffleActivityChain;
 import com.hengyuss.domain.activity.service.quota.rule.chain.factory.RaffleActivityChainFactory;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import javax.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -16,6 +20,9 @@ public abstract class AbstractRaffleActivityCountQuota implements IRaffleActivit
     protected IRaffleActivityRepository activityRepository;
 
     protected RaffleActivityChainFactory raffleActivityChainFactory;
+
+    @Resource
+    private Map<String, ITradePolicy> tradePolicyMap;
 
     public AbstractRaffleActivityCountQuota(IRaffleActivityRepository activityRepository, RaffleActivityChainFactory factory) {
         this.raffleActivityChainFactory = factory;
@@ -34,9 +41,11 @@ public abstract class AbstractRaffleActivityCountQuota implements IRaffleActivit
 
         CreateQuotaOrderAggregate createQuotaOrderAggregate = buildOrderAggregate(activityShopCartEntity, activitySkuEntity, activityEntity, activityCountEntity);
 
-        doSaveOrder(createQuotaOrderAggregate);
+      ITradePolicy tradePolicy = tradePolicyMap.get(
+          activityShopCartEntity.getOrderTradeType().getCode());
+        tradePolicy.trade(createQuotaOrderAggregate);
 
-        log.info("查询结果：{} {} {}", JSON.toJSONString(activitySkuEntity), JSON.toJSONString(activityEntity), JSON.toJSONString(activityCountEntity));
+      log.info("查询结果：{} {} {}", JSON.toJSONString(activitySkuEntity), JSON.toJSONString(activityEntity), JSON.toJSONString(activityCountEntity));
 
         return createQuotaOrderAggregate.getActivityOrderEntity().getOrderId();
 
@@ -47,7 +56,6 @@ public abstract class AbstractRaffleActivityCountQuota implements IRaffleActivit
       return this.createRaffleActivityOrder(skuRechargeEntity);
   }
 
-  protected abstract void doSaveOrder(CreateQuotaOrderAggregate createQuotaOrderAggregate);
 
     protected abstract CreateQuotaOrderAggregate buildOrderAggregate(RaffleActivityShopCartEntity activityShopCartEntity, RaffleActivitySkuEntity activitySkuEntity, RaffleActivityEntity activityEntity, RaffleActivityCountEntity activityCountEntity);
 

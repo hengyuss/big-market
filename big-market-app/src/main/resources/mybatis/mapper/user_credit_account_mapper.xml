@@ -25,7 +25,7 @@
         limit 1
     </select>
 
-  <select id="queryUserCreditAccount" parameterType="com.hengyuss.infrastructure.dao.po.UserCreditAccount" resultMap="dataMap">
+  <select id="queryUserCreditAccount" parameterType="com.hengyuss.infrastructure.dao.po.UserCreditAccountPO" resultMap="dataMap">
     select user_id, total_amount, available_amount, account_status from user_credit_account
     where user_id = #{userId}
   </select>

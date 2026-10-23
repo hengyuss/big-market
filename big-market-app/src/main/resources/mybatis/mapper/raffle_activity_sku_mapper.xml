@@ -9,12 +9,13 @@
         <result column="activity_count_id" property="activityCountId"/>
         <result column="stock_count" property="stockCount"/>
         <result column="stock_count_surplus" property="stockCountSurplus"/>
+        <result column="product_amount" property="productAmount"/>
         <result column="create_time" property="createTime"/>
         <result column="update_time" property="updateTime"/>
     </resultMap>
 
     <sql id="baseColumnList">
-        id, sku, activity_id, activity_count_id, stock_count, stock_count_surplus, create_time, update_time
+        id, sku, activity_id, activity_count_id, stock_count, stock_count_surplus, product_amount, create_time, update_time
     </sql>
 
     <update id="updateActivitySkuStock" parameterType="java.lang.Long">
@@ -42,13 +43,15 @@
         where sku = #{sku}
     </select>
     <select id="queryActivitySkuListByActivityId" parameterType="java.lang.Long" resultMap="dataMap">
-        select sku, activity_count_id, stock_count, stock_count_surplus from raffle_activity_sku where activity_id = #{activityId}
+        select sku, activity_count_id, stock_count, stock_count_surplus, product_amount
+        from raffle_activity_sku
+        where activity_id = #{activityId}
     </select>
 
     <insert id="insert" parameterType="com.hengyuss.infrastructure.dao.po.RaffleActivitySkuPO"
             useGeneratedKeys="true" keyProperty="id" keyColumn="id">
-        insert into raffle_activity_sku (sku, activity_id, activity_count_id, stock_count, stock_count_surplus)
-        values (#{sku}, #{activityId}, #{activityCountId}, #{stockCount}, #{stockCountSurplus})
+        insert into raffle_activity_sku (sku, activity_id, activity_count_id, stock_count, stock_count_surplus, product_amount)
+        values (#{sku}, #{activityId}, #{activityCountId}, #{stockCount}, #{stockCountSurplus}, #{productAmount})
     </insert>
 
 </mapper>

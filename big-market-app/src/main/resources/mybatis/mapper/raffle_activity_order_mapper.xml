@@ -14,6 +14,7 @@
         <result column="total_count" property="totalCount"/>
         <result column="day_count" property="dayCount"/>
         <result column="month_count" property="monthCount"/>
+        <result column="pay_amount" property="payAmount"/>
         <result column="state" property="state"/>
         <result column="out_business_no" property="outBusinessNo"/>
         <result column="create_time" property="createTime"/>
@@ -21,10 +22,15 @@
     </resultMap>
 
     <sql id="baseColumnList">
-        id, user_id, sku, activity_id, activity_name, strategy_id, order_id, order_time, total_count, day_count, month_count, state, out_business_no, create_time, update_time
+        id, user_id, sku, activity_id, activity_name, strategy_id, order_id, order_time, total_count, day_count, month_count, pay_amount, state, out_business_no, create_time, update_time
     </sql>
 
-    <select id="queryByPrimaryId" resultMap="dataMap">
+  <update id="updateOrderCompleted" parameterType="com.hengyuss.infrastructure.dao.po.RaffleActivityOrderPO">
+    update raffle_activity_order set state = 'completed', update_time = now()
+    where user_id = #{userId} and out_business_no = #{outBusinessNo} and state = 'wait_pay'
+  </update>
+
+  <select id="queryByPrimaryId" resultMap="dataMap">
         select <include refid="baseColumnList"/>
         from raffle_activity_order
         where id = #{id}
@@ -41,11 +47,14 @@
         from raffle_activity_order
         where out_business_no = #{outBusinessNo}
     </select>
-
-    <insert id="insert" parameterType="com.hengyuss.infrastructure.dao.po.RaffleActivityOrderPO"
+  <select id="queryRaffleActivityOrder" parameterType="com.hengyuss.infrastructure.dao.po.RaffleActivityOrderPO" resultMap="dataMap">
+    select user_id, sku, activity_id, activity_name, strategy_id, order_id, order_time, total_count, day_count, month_count, pay_amount, state
+    from raffle_activity_order
+    where user_id = #{userId} and out_business_no = #{outBusinessNo}
+  </select>  <insert id="insert" parameterType="com.hengyuss.infrastructure.dao.po.RaffleActivityOrderPO"
             useGeneratedKeys="true" keyProperty="id" keyColumn="id">
-        insert into raffle_activity_order (user_id, sku, activity_id, activity_name, strategy_id, order_id, order_time, total_count, day_count, month_count, state, out_business_no)
-        values (#{userId}, #{sku}, #{activityId}, #{activityName}, #{strategyId}, #{orderId}, #{orderTime}, #{totalCount}, #{dayCount}, #{monthCount}, coalesce(#{state}, 'completed'), #{outBusinessNo})
+        insert into raffle_activity_order (user_id, sku, activity_id, activity_name, strategy_id, order_id, order_time, total_count, day_count, month_count, pay_amount, state, out_business_no)
+        values (#{userId}, #{sku}, #{activityId}, #{activityName}, #{strategyId}, #{orderId}, #{orderTime}, #{totalCount}, #{dayCount}, #{monthCount}, #{payAmount}, coalesce(#{state}, 'completed'), #{outBusinessNo})
     </insert>
 
 </mapper>

@@ -1,14 +1,19 @@
 package com.hengyuss.infrastructure.repository;
 
 import cn.bugstack.middleware.db.router.strategy.IDBRouterStrategy;
+import com.alibaba.fastjson.JSON;
 import com.hengyuss.domain.credit.model.aggregate.TradeAggregate;
 import com.hengyuss.domain.credit.model.entity.CreditAccountEntity;
 import com.hengyuss.domain.credit.model.entity.CreditOrderEntity;
+import com.hengyuss.domain.credit.model.entity.TaskEntity;
 import com.hengyuss.domain.credit.repository.ICreditRepository;
+import com.hengyuss.infrastructure.dao.ITaskDao;
 import com.hengyuss.infrastructure.dao.IUserCreditAccountDao;
 import com.hengyuss.infrastructure.dao.IUserCreditOrderDao;
+import com.hengyuss.infrastructure.dao.po.TaskPO;
 import com.hengyuss.infrastructure.dao.po.UserCreditAccountPO;
 import com.hengyuss.infrastructure.dao.po.UserCreditOrderPO;
+import com.hengyuss.infrastructure.event.EventPublisher;
 import com.hengyuss.infrastructure.redis.IRedisService;
 import com.hengyuss.types.common.Constants;
 import java.util.concurrent.TimeUnit;
@@ -33,6 +38,10 @@ public class CreditRepository implements ICreditRepository {
   private IDBRouterStrategy dbRouter;
   @Resource
   private TransactionTemplate transactionTemplate;
+  @Resource
+  private ITaskDao taskDao;
+  @Resource
+  private EventPublisher eventPublisher;
 
   @Override
   public void saveUserCreditTradeOrder(TradeAggregate tradeAggregate) {
@@ -40,6 +49,7 @@ public class CreditRepository implements ICreditRepository {
     String userId = tradeAggregate.getUserId();
     CreditAccountEntity creditAccountEntity = tradeAggregate.getCreditAccountEntity();
     CreditOrderEntity creditOrderEntity = tradeAggregate.getCreditOrderEntity();
+    TaskEntity taskEntity = tradeAggregate.getTaskEntity();
 
     // 积分账户
     UserCreditAccountPO userCreditAccountReq = new UserCreditAccountPO();
@@ -56,6 +66,14 @@ public class CreditRepository implements ICreditRepository {
     userCreditOrderReq.setTradeType(creditOrderEntity.getTradeType().getCode());
     userCreditOrderReq.setTradeAmount(creditOrderEntity.getTradeAmount());
     userCreditOrderReq.setOutBusinessNo(creditOrderEntity.getOutBusinessNo());
+
+
+    TaskPO task = new TaskPO();
+    task.setUserId(taskEntity.getUserId());
+    task.setTopic(taskEntity.getTopic());
+    task.setMessageId(taskEntity.getMessageId());
+    task.setMessage(JSON.toJSONString(taskEntity.getMessage()));
+    task.setState(taskEntity.getState().getCode());
 
     RLock lock = redisService.getLock(
         Constants.RedisKey.USER_CREDIT_ACCOUNT_LOCK + userId + Constants.UNDERLINE + creditOrderEntity.getOutBusinessNo());
@@ -74,6 +92,8 @@ public class CreditRepository implements ICreditRepository {
           }
           // 2. 保存账户订单
           userCreditOrderDao.insert(userCreditOrderReq);
+
+          taskDao.insert(task);
         } catch (DuplicateKeyException e) {
           status.setRollbackOnly();
           log.error("调整账户积分额度异常，唯一索引冲突 userId:{} orderId:{}", userId, creditOrderEntity.getOrderId(), e);
@@ -87,7 +107,16 @@ public class CreditRepository implements ICreditRepository {
       dbRouter.clear();
       lock.unlock();
     }
-
+    try {
+      // 发送消息【在事务外执行，如果失败还有任务补偿】
+      eventPublisher.publish(task.getTopic(), task.getMessage());
+      // 更新数据库记录，task 任务表
+      taskDao.updateTaskSendMessageCompleted(task);
+      log.info("调整账户积分记录，发送MQ消息完成 userId: {} orderId:{} topic: {}", userId, creditOrderEntity.getOrderId(), task.getTopic());
+    } catch (Exception e) {
+      log.error("调整账户积分记录，发送MQ消息失败 userId: {} topic: {}", userId, task.getTopic());
+      taskDao.updateTaskSendMessageFail(task);
+    }
 
   }
 }

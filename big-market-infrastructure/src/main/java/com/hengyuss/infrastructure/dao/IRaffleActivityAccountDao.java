@@ -32,4 +32,6 @@ public interface IRaffleActivityAccountDao {
     void updateActivityAccountDaySurplusImageQuota(RaffleActivityAccountPO build);
 
     int updateActivityAccountSubtractionQuota(RaffleActivityAccountEntity build);
+
+  RaffleActivityAccountPO queryAccountByUserId(RaffleActivityAccountPO raffleActivityAccount);
 }

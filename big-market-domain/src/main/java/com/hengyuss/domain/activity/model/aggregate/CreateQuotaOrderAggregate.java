@@ -1,6 +1,7 @@
 package com.hengyuss.domain.activity.model.aggregate;
 
 import com.hengyuss.domain.activity.model.entity.RaffleActivityOrderEntity;
+import com.hengyuss.domain.activity.model.valobj.OrderStateVO;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -40,5 +41,10 @@ public class CreateQuotaOrderAggregate {
      * 活动订单实体
      */
     private RaffleActivityOrderEntity activityOrderEntity;
+
+
+    public void setOrderState(OrderStateVO  orderState) {
+      this.activityOrderEntity.setState(orderState);
+    }
 
 }

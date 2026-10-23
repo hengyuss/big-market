@@ -23,4 +23,8 @@ public interface IRaffleActivityOrderDao {
     @DBRouter(key = "userId")
     int insert(RaffleActivityOrderPO po);
 
+    @DBRouter
+  RaffleActivityOrderPO queryRaffleActivityOrder(RaffleActivityOrderPO raffleActivityOrderReq);
+
+  int updateOrderCompleted(RaffleActivityOrderPO raffleActivityOrderReq);
 }

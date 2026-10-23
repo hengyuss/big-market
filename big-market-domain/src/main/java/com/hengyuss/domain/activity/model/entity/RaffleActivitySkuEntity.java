@@ -1,5 +1,6 @@
 package com.hengyuss.domain.activity.model.entity;
 
+import java.math.BigDecimal;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -28,5 +29,7 @@ public class RaffleActivitySkuEntity {
 
     /** 剩余库存 */
     private Integer stockCountSurplus;
+
+    private BigDecimal productAmount;
 
 }

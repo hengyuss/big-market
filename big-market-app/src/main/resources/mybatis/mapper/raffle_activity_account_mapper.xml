@@ -37,8 +37,14 @@
         from raffle_activity_account
         where user_id = #{userId} and activity_id = #{activityId}
     </select>
+  <select id="queryAccountByUserId" parameterType="com.hengyuss.infrastructure.dao.po.RaffleActivityAccountPO" resultMap="dataMap">
+    select  user_id, activity_id, total_count, total_count_surplus, day_count,
+            day_count_surplus, month_count, month_count_surplus
+    from raffle_activity_account
+    where user_id = #{userId} and activity_id = #{activityId}
+  </select>
 
-    <insert id="insert" parameterType="com.hengyuss.infrastructure.dao.po.RaffleActivityAccountPO"
+  <insert id="insert" parameterType="com.hengyuss.infrastructure.dao.po.RaffleActivityAccountPO"
             useGeneratedKeys="true" keyProperty="id" keyColumn="id">
         insert into raffle_activity_account (user_id, activity_id, total_count, total_count_surplus, day_count, day_count_surplus, month_count, month_count_surplus)
         values (#{userId}, #{activityId}, #{totalCount}, #{totalCountSurplus}, #{dayCount}, #{dayCountSurplus}, #{monthCount}, #{monthCountSurplus})

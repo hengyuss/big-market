@@ -1,6 +1,7 @@
 package com.hengyuss.domain.activity.model.entity;
 
 import com.hengyuss.domain.activity.model.valobj.OrderStateVO;
+import java.math.BigDecimal;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -49,6 +50,8 @@ public class RaffleActivityOrderEntity {
 
     /** 订单状态 */
     private OrderStateVO state;
+
+    private BigDecimal payAmount;
 
     /** 业务防重ID，由外部系统透传 */
     private String outBusinessNo;

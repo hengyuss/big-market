@@ -86,4 +86,9 @@ public class RaffleActivityCountQuotaService extends AbstractRaffleActivityCount
   public Integer queryRaffleActivityAccountPartakeCount(Long activityId, String userId) {
       return activityRepository.queryRaffleActivityAccountPartakeCount(activityId, userId);
   }
+
+  @Override
+  public void updateOrder(DeliveryOrderEntity deliveryOrderEntity) {
+    activityRepository.updateOrder(deliveryOrderEntity);
+  }
 }
