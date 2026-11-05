@@ -17,4 +17,5 @@ public interface IRaffleActivityCountDao {
     /** 新增记录，返回影响行数并回填自增ID。 */
     int insert(RaffleActivityCountPO po);
 
+  RaffleActivityCountPO queryRaffleActivityCountByActivityCountId(Long activityCountId);
 }

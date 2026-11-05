@@ -51,6 +51,7 @@ public class RaffleActivityOrderEntity {
     /** 订单状态 */
     private OrderStateVO state;
 
+    /** 支付金额【积分】 */
     private BigDecimal payAmount;
 
     /** 业务防重ID，由外部系统透传 */

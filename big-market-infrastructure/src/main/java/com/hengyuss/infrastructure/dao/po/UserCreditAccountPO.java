@@ -30,7 +30,7 @@ public class UserCreditAccountPO {
     private BigDecimal availableAmount;
 
     /** 账户状态：open-可用、close-冻结 */
-    private String accountStatus;
+    private String accountStatus = "open";
 
     /** 创建时间 */
     private Date createTime;

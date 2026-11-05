@@ -30,6 +30,7 @@ public class RaffleActivitySkuEntity {
     /** 剩余库存 */
     private Integer stockCountSurplus;
 
+    /** 商品金额【积分】 */
     private BigDecimal productAmount;
 
 }

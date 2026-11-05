@@ -33,6 +33,7 @@ spring:
       send_award: send_award
       send_rebate: send_rebate
       send_rebate_dlq: send_rebate_dlq
+      credit_adjust_success: credit_adjust_success
 
 # 线程池配置
 thread:

@@ -138,6 +138,7 @@ public class AwardRepository implements IAwardRepository {
     userCreditAccountPO.setUserId(userId);
     userCreditAccountPO.setTotalAmount(userCreditAwardEntity.getCreditAmount());
     userCreditAccountPO.setAvailableAmount(userCreditAwardEntity.getCreditAmount());
+    userCreditAccountPO.setAccountStatus("open");
 
 
     try {
@@ -150,7 +151,7 @@ public class AwardRepository implements IAwardRepository {
           }
 
           // 更新奖品记录
-          int updateAwardCount = userAwardRecordDao.updateAwardRecordCompletedState(userAwardRecordReq);
+          int updateAwardCount = userAwardRecordDao.updateAwardRecordCompletedState(userAwardRecordPO);
           if (0 == updateAwardCount) {
             log.warn("更新中奖记录，重复更新拦截 userId:{} giveOutPrizesAggregate:{}", userId, JSON.toJSONString(giveOutPrizesAggregate));
             status.setRollbackOnly();

@@ -29,4 +29,7 @@ public interface IRaffleActivityAccountDayDao {
     void insertActivityAccountDay(RaffleActivityAccountDayPO build);
 
   void addAccountQuota(RaffleActivityAccountDayPO raffleActivityAccountDay);
+
+  @DBRouter
+  Integer queryRaffleActivityAccountDayPartakeCount(RaffleActivityAccountDayPO raffleActivityAccountDay);
 }

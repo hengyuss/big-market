@@ -71,6 +71,7 @@ public class ActivityRepository implements IRaffleActivityRepository {
         .activityCountId(raffleActivitySku.getActivityCountId())
         .stockCount(raffleActivitySku.getStockCount())
         .stockCountSurplus(raffleActivitySku.getStockCountSurplus())
+        .productAmount(raffleActivitySku.getProductAmount())
         .build();
   }
 
@@ -679,6 +680,59 @@ public class ActivityRepository implements IRaffleActivityRepository {
       dbRouter.clear();
       lock.unlock();
     }
+  }
+
+  @Override
+  public UnpaidActivityOrderEntity queryUnpaidActivityOrder(
+      RaffleActivityShopCartEntity skuRechargeEntity) {
+    RaffleActivityOrderPO raffleActivityOrderReq = new RaffleActivityOrderPO();
+    raffleActivityOrderReq.setUserId(skuRechargeEntity.getUserId());
+    raffleActivityOrderReq.setSku(skuRechargeEntity.getSku());
+    RaffleActivityOrderPO raffleActivityOrderRes = raffleActivityOrderDao.queryUnpaidActivityOrder(raffleActivityOrderReq);
+    if (null == raffleActivityOrderRes) return null;
+    return UnpaidActivityOrderEntity.builder()
+        .userId(raffleActivityOrderRes.getUserId())
+        .orderId(raffleActivityOrderRes.getOrderId())
+        .outBusinessNo(raffleActivityOrderRes.getOutBusinessNo())
+        .payAmount(raffleActivityOrderRes.getPayAmount())
+        .build();
+  }
+
+  @Override
+  public List<SkuProductEntity> querySkuProductEntityListByActivityId(Long activityId) {
+    List<RaffleActivitySkuPO> raffleActivitySkus = raffleActivitySkuDao.queryActivitySkuListByActivityId(activityId);
+    List<SkuProductEntity> skuProductEntities = new ArrayList<>(raffleActivitySkus.size());
+    for (RaffleActivitySkuPO raffleActivitySku : raffleActivitySkus) {
+      RaffleActivityCountPO raffleActivityCount = raffleActivityCountDao.queryRaffleActivityCountByActivityCountId(raffleActivitySku.getActivityCountId());
+
+      SkuProductEntity.ActivityCount activityCount = new SkuProductEntity.ActivityCount();
+      activityCount.setTotalCount(raffleActivityCount.getTotalCount());
+      activityCount.setMonthCount(raffleActivityCount.getMonthCount());
+      activityCount.setDayCount(raffleActivityCount.getDayCount());
+
+      skuProductEntities.add(SkuProductEntity.builder()
+          .sku(raffleActivitySku.getSku())
+          .activityId(raffleActivitySku.getActivityId())
+          .activityCountId(raffleActivitySku.getActivityCountId())
+          .stockCount(raffleActivitySku.getStockCount())
+          .stockCountSurplus(raffleActivitySku.getStockCountSurplus())
+          .productAmount(raffleActivitySku.getProductAmount())
+          .activityCount(activityCount)
+          .build());
+
+    }
+    return skuProductEntities;
+  }
+
+  @Override
+  public Integer queryRaffleActivityAccountDayPartakeCount(Long activityId, String userId) {
+    RaffleActivityAccountDayPO raffleActivityAccountDay = new RaffleActivityAccountDayPO();
+    raffleActivityAccountDay.setActivityId(activityId);
+    raffleActivityAccountDay.setUserId(userId);
+    raffleActivityAccountDay.setDay(raffleActivityAccountDay.currentDay());
+    Integer dayPartakeCount = raffleActivityAccountDayDao.queryRaffleActivityAccountDayPartakeCount(raffleActivityAccountDay);
+    // 当日未参与抽奖则为0次
+    return null == dayPartakeCount ? 0 : dayPartakeCount;
   }
 
 }

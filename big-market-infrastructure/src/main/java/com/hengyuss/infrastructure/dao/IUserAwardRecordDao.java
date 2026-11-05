@@ -23,7 +23,7 @@ public interface IUserAwardRecordDao {
   @DBRouter(key = "userId")
   int insert(UserAwardRecordPO po);
 
-
+  @DBRouter
   int updateAwardRecordCompletedState(UserAwardRecordPO userAwardRecordReq);
 
 }

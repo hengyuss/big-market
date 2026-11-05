@@ -65,7 +65,9 @@ public class StrategyRepository implements IStrategyRepository {
     public List<StrategyAwardEntity> queryStrategyAwardList(Long strategyId) {
         String cacheKey = Constants.RedisKey.STRATEGY_AWARD_LIST_KEY + strategyId.toString();
         List<StrategyAwardEntity> strategyAwardEntityList = redisService.getValue(cacheKey);
-        if (Objects.nonNull(strategyAwardEntityList) && !strategyAwardEntityList.isEmpty())
+        if (Objects.nonNull(strategyAwardEntityList)
+                && !strategyAwardEntityList.isEmpty()
+                && strategyAwardEntityList.stream().allMatch(award -> Objects.nonNull(award.getSort())))
             return strategyAwardEntityList;
 
         List<StrategyAwardPO> strategyAwardPOS = strategyAwardDao.queryStrategyListByStrategyId(strategyId);
@@ -79,6 +81,7 @@ public class StrategyRepository implements IStrategyRepository {
                         .awardRate(po.getAwardRate())
                         .awardTitle(po.getAwardTitle())
                         .awardSubtitle(po.getAwardSubtitle())
+                        .ruleModels(po.getRuleModels())
                         .sort(po.getSort())
                         .build()
         ).collect(Collectors.toList());

@@ -42,7 +42,13 @@
         where user_id = #{userId} and activity_id = #{activityId} and day = #{day}
     </select>
 
-    <insert id="insert" parameterType="com.hengyuss.infrastructure.dao.po.RaffleActivityAccountDayPO"
+    <select id="queryRaffleActivityAccountDayPartakeCount" parameterType="com.hengyuss.infrastructure.dao.po.RaffleActivityAccountDayPO" resultType="java.lang.Integer">
+        select day_count - day_count_surplus
+        from raffle_activity_account_day
+        where user_id = #{userId} and activity_id = #{activityId} and day = #{day}
+    </select>
+
+  <insert id="insert" parameterType="com.hengyuss.infrastructure.dao.po.RaffleActivityAccountDayPO"
             useGeneratedKeys="true" keyProperty="id" keyColumn="id">
         insert into raffle_activity_account_day
             (user_id, activity_id, day, day_count, day_count_surplus)

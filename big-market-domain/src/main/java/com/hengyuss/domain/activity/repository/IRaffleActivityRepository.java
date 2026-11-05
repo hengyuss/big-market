@@ -51,4 +51,10 @@ public interface IRaffleActivityRepository {
   void doSaveCreditPayOrder(CreateQuotaOrderAggregate createQuotaOrderAggregate);
 
   void updateOrder(DeliveryOrderEntity deliveryOrderEntity);
+
+  UnpaidActivityOrderEntity queryUnpaidActivityOrder(RaffleActivityShopCartEntity activityShopCartEntity);
+
+  List<SkuProductEntity> querySkuProductEntityListByActivityId(Long activityId);
+
+  Integer queryRaffleActivityAccountDayPartakeCount(Long activityId, String userId);
 }

@@ -51,7 +51,15 @@
     select user_id, sku, activity_id, activity_name, strategy_id, order_id, order_time, total_count, day_count, month_count, pay_amount, state
     from raffle_activity_order
     where user_id = #{userId} and out_business_no = #{outBusinessNo}
-  </select>  <insert id="insert" parameterType="com.hengyuss.infrastructure.dao.po.RaffleActivityOrderPO"
+  </select>
+
+     <select id="queryUnpaidActivityOrder" parameterType="com.hengyuss.infrastructure.dao.po.RaffleActivityOrderPO" resultMap="dataMap">
+        select user_id, order_id, out_business_no, pay_amount
+        from raffle_activity_order
+        where user_id = #{userId} and sku = #{sku} and state = 'wait_pay' and order_time >= NOW() - INTERVAL 1 MONTH
+        limit 1
+    </select>
+  <insert id="insert" parameterType="com.hengyuss.infrastructure.dao.po.RaffleActivityOrderPO"
             useGeneratedKeys="true" keyProperty="id" keyColumn="id">
         insert into raffle_activity_order (user_id, sku, activity_id, activity_name, strategy_id, order_id, order_time, total_count, day_count, month_count, pay_amount, state, out_business_no)
         values (#{userId}, #{sku}, #{activityId}, #{activityName}, #{strategyId}, #{orderId}, #{orderTime}, #{totalCount}, #{dayCount}, #{monthCount}, #{payAmount}, coalesce(#{state}, 'completed'), #{outBusinessNo})

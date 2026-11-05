@@ -28,9 +28,11 @@
         where id = #{id}
     </select>
     <select id="queryStrategyListByStrategyId" parameterType="java.lang.Long" resultMap="dataMap">
-        select strategy_id, award_id, award_count, award_count_surplus, award_rate
+        select strategy_id, award_id, award_title, award_subtitle, award_count,
+               award_count_surplus, award_rate, rule_models, sort
         from strategy_award
         where strategy_id = #{strategy_id}
+        order by sort
     </select>
     <select id="queryStrategyRuleModels" parameterType="com.hengyuss.infrastructure.dao.po.StrategyPO" resultType="java.lang.String">
         select rule_models

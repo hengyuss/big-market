@@ -20,6 +20,7 @@ import com.hengyuss.domain.strategy.service.IRaffleStrategy;
 import com.hengyuss.domain.strategy.service.armory.IStrategyArmory;
 import com.hengyuss.types.enums.ResponseCode;
 import com.hengyuss.types.exception.AppException;
+import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.web.bind.annotation.*;
@@ -85,20 +86,34 @@ public class IRaffleStrategyController implements IRaffleStrategyService {
   public Response<List<RaffleAwardListResponseDTO>> queryRaffleAwardList(
       @RequestBody RaffleAwardListRequestDTO requestDTO) {
     try {
-      log.info("查询抽奖奖品列表配开始 strategyId：{}", requestDTO.getStrategyId());
+   // 1. 参数校验
+            if (StringUtils.isBlank(requestDTO.getUserId()) || null == requestDTO.getActivityId()) {
+                throw new AppException(ResponseCode.ILLEGAL_PARAMETER.getCode(), ResponseCode.ILLEGAL_PARAMETER.getInfo());
+            }
       // 查询奖品配置
-      List<StrategyAwardEntity> strategyAwardEntities = raffleAward.queryRaffleStrategyAwardList(
-          requestDTO.getStrategyId());
-      List<RaffleAwardListResponseDTO> raffleAwardListResponseDTOS = new ArrayList<>(
-          strategyAwardEntities.size());
-      for (StrategyAwardEntity strategyAward : strategyAwardEntities) {
-        raffleAwardListResponseDTOS.add(RaffleAwardListResponseDTO.builder()
-            .awardId(strategyAward.getAwardId())
-            .awardTitle(strategyAward.getAwardTitle())
-            .awardSubtitle(strategyAward.getAwardSubtitle())
-            .sort(strategyAward.getSort())
-            .build());
-      }
+      List<StrategyAwardEntity> strategyAwardEntities = raffleAward.queryRaffleStrategyAwardListByActivityId(requestDTO.getActivityId());
+      String[] treeIds = strategyAwardEntities.stream()
+          .map(StrategyAwardEntity::getRuleModels)
+          .filter(ruleModel -> ruleModel != null && !ruleModel.isEmpty())
+          .toArray(String[]::new);
+
+      Map<String, Integer> ruleLockCountMap = raffleRule.queryAwardRuleLockCount(treeIds);
+            raffleAward.queryRaffleStrategyAwardListByActivityId(requestDTO.getActivityId());
+      Integer dayPartakeCount = raffleActivityAccountQuotaService.queryRaffleActivityAccountDayPartakeCount(requestDTO.getActivityId(), requestDTO.getUserId());
+      List<RaffleAwardListResponseDTO> raffleAwardListResponseDTOS = new ArrayList<>(strategyAwardEntities.size());
+
+            for (StrategyAwardEntity strategyAward : strategyAwardEntities) {
+                Integer awardRuleLockCount = ruleLockCountMap.get(strategyAward.getRuleModels());
+                raffleAwardListResponseDTOS.add(RaffleAwardListResponseDTO.builder()
+                        .awardId(strategyAward.getAwardId())
+                        .awardTitle(strategyAward.getAwardTitle())
+                        .awardSubtitle(strategyAward.getAwardSubtitle())
+                        .sort(strategyAward.getSort())
+                        .awardRuleLockCount(awardRuleLockCount)
+                        .isAwardUnlock(null == awardRuleLockCount || dayPartakeCount >= awardRuleLockCount)
+                        .waitUnLockCount(null == awardRuleLockCount || awardRuleLockCount <= dayPartakeCount ? 0 : awardRuleLockCount - dayPartakeCount)
+                        .build());
+            }
       Response<List<RaffleAwardListResponseDTO>> response = Response.<List<RaffleAwardListResponseDTO>>builder()
           .code(ResponseCode.SUCCESS.getCode())
           .info(ResponseCode.SUCCESS.getInfo())
@@ -165,7 +180,7 @@ public class IRaffleStrategyController implements IRaffleStrategyService {
 
   @RequestMapping(value = "query_raffle_strategy_rule_weight", method = RequestMethod.POST)
   @Override
-  public Response<List<RaffleStrategyRuleWeightResponseDTO>> queryRaffleStrategyRuleWeight(
+  public Response<List<RaffleStrategyRuleWeightResponseDTO>> queryRaffleStrategyRuleWeight(@RequestBody
       RaffleStrategyRuleWeightRequestDTO request) {
     try {
       log.info("查询抽奖策略权重规则配置开始 userId:{} activityId：{}", request.getUserId(),

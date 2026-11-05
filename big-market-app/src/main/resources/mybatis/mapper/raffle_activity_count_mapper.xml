@@ -27,8 +27,13 @@
         from raffle_activity_count
         where activity_count_id = #{activityCountId}
     </select>
+<select id="queryRaffleActivityCountByActivityCountId" parameterType="java.lang.Long" resultMap="dataMap">
+        select activity_count_id, total_count, day_count, month_count
+        from raffle_activity_count
+        where activity_count_id = #{activityCountId}
+    </select>
 
-    <insert id="insert" parameterType="com.hengyuss.infrastructure.dao.po.RaffleActivityCountPO"
+  <insert id="insert" parameterType="com.hengyuss.infrastructure.dao.po.RaffleActivityCountPO"
             useGeneratedKeys="true" keyProperty="id" keyColumn="id">
         insert into raffle_activity_count (activity_count_id, total_count, day_count, month_count)
         values (#{activityCountId}, #{totalCount}, #{dayCount}, #{monthCount})

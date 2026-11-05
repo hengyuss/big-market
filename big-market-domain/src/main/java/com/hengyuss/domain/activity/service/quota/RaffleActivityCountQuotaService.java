@@ -22,10 +22,6 @@ public class RaffleActivityCountQuotaService extends AbstractRaffleActivityCount
         super(activityRepository, factory);
     }
 
-    @Override
-    protected void doSaveOrder(CreateQuotaOrderAggregate createQuotaOrderAggregate) {
-        activityRepository.doSaveOrder(createQuotaOrderAggregate);
-    }
 
     @Override
     protected CreateQuotaOrderAggregate buildOrderAggregate(RaffleActivityShopCartEntity activityShopCartEntity, RaffleActivitySkuEntity activitySkuEntity, RaffleActivityEntity activityEntity, RaffleActivityCountEntity activityCountEntity) {
@@ -42,6 +38,7 @@ public class RaffleActivityCountQuotaService extends AbstractRaffleActivityCount
         activityOrderEntity.setTotalCount(activityCountEntity.getTotalCount());
         activityOrderEntity.setDayCount(activityCountEntity.getDayCount());
         activityOrderEntity.setMonthCount(activityCountEntity.getMonthCount());
+        activityOrderEntity.setPayAmount(activitySkuEntity.getProductAmount());
         activityOrderEntity.setState(OrderStateVO.completed);
         activityOrderEntity.setOutBusinessNo(activityShopCartEntity.getOutBusinessNo());
 
@@ -90,5 +87,10 @@ public class RaffleActivityCountQuotaService extends AbstractRaffleActivityCount
   @Override
   public void updateOrder(DeliveryOrderEntity deliveryOrderEntity) {
     activityRepository.updateOrder(deliveryOrderEntity);
+  }
+
+  @Override
+  public Integer queryRaffleActivityAccountDayPartakeCount(Long activityId, String userId) {
+    return activityRepository.queryRaffleActivityAccountDayPartakeCount(activityId, userId);
   }
 }

@@ -100,6 +100,12 @@ public class DefaultRaffleStrategy extends AbstractRaffleStrategy implements IRa
     }
 
   @Override
+  public List<StrategyAwardEntity> queryRaffleStrategyAwardListByActivityId(Long activityId) {
+    Long strategyId = repository.queryStrategyIdByActivityId(activityId);
+    return queryRaffleStrategyAwardList(strategyId);
+  }
+
+  @Override
   public Map<String, Integer> queryAwardRuleLockCount(String[] treeIds) {
     return repository.queryAwardRuleLockCount(treeIds);
   }
