@@ -2,11 +2,11 @@ package com.hengyuss.domain.activity.service.quota;
 
 import com.hengyuss.domain.activity.model.aggregate.CreateQuotaOrderAggregate;
 import com.hengyuss.domain.activity.model.entity.*;
-import com.hengyuss.domain.activity.model.valobj.ActivitySkuStockKeyVO;
 import com.hengyuss.domain.activity.model.valobj.OrderStateVO;
 import com.hengyuss.domain.activity.repository.IRaffleActivityRepository;
 import com.hengyuss.domain.activity.service.IRaffleActivitySkuStock;
 import com.hengyuss.domain.activity.service.quota.rule.chain.factory.RaffleActivityChainFactory;
+import java.util.List;
 import org.apache.commons.lang3.RandomStringUtils;
 import org.springframework.stereotype.Service;
 
@@ -53,25 +53,27 @@ public class RaffleActivityCountQuotaService extends AbstractRaffleActivityCount
                 .build();
     }
 
-    @Override
-    public ActivitySkuStockKeyVO takeQueueValue() throws InterruptedException {
-        return activityRepository.takeQueueValue();
-    }
+  @Override
+  public List<String> claimDirtyKeys(int maxClaimCount, String token, long deadlineTimeMillis) {
+    return activityRepository.claimActivitySkuStockDirtyKeys(maxClaimCount, token,
+        deadlineTimeMillis);
+  }
 
-    @Override
-    public void clearQueueValue() {
-        activityRepository.clearQueueValue();
-    }
+  @Override
+  public void syncRedisSkuStock(List<String> dirtyKeys) {
+    activityRepository.syncActivitySkuStock(dirtyKeys);
+  }
 
-    @Override
-    public void updateActivitySkuStock(Long sku) {
-        activityRepository.updateActivitySkuStock(sku);
-    }
+  @Override
+  public long ackDirtyKeys(String token, List<String> dirtyKeys) {
+    return activityRepository.ackActivitySkuStockDirtyKeys(token, dirtyKeys);
+  }
 
-    @Override
-    public void clearActivitySkuStock(Long sku) {
-        activityRepository.clearActivitySkuStock(sku);
-    }
+  @Override
+  public long recoverExpiredDirtyKeys(long currentTimeMillis, int maxRecoverCount) {
+    return activityRepository.recoverExpiredActivitySkuStockDirtyKeys(currentTimeMillis,
+        maxRecoverCount);
+  }
 
   @Override
   public RaffleActivityAccountEntity queryActivityAccountEntity(Long activityId, String userId) {

@@ -20,7 +20,7 @@ public class ActivityArmory implements IActivityArmory, IActivityDispatch{
     public boolean assembleActivitySkuByActivityId(Long activityId) {
         List<RaffleActivitySkuEntity> skuEntityList = repository.queryActivitySkuListByActivityId(activityId);
         for (RaffleActivitySkuEntity activitySkuEntity : skuEntityList) {
-            cachedActivitySkuCount(activitySkuEntity.getSku(), activitySkuEntity.getStockCount());
+            cachedActivitySkuCount(activityId, activitySkuEntity.getSku(), activitySkuEntity.getStockCountSurplus());
             repository.queryRaffleActivityCountByActivityCountId(activitySkuEntity.getActivityCountId());
         }
         repository.queryRaffleActivityByActivityId(activityId);
@@ -30,20 +30,20 @@ public class ActivityArmory implements IActivityArmory, IActivityDispatch{
     @Override
     public boolean assembleActivityArmory(Long sku) {
         RaffleActivitySkuEntity activitySkuEntity = repository.queryActivitySku(sku);
-        cachedActivitySkuCount(sku, activitySkuEntity.getStockCount());
+        cachedActivitySkuCount(activitySkuEntity.getActivityId(), sku, activitySkuEntity.getStockCountSurplus());
         repository.queryRaffleActivityByActivityId(activitySkuEntity.getActivityId());
         repository.queryRaffleActivityCountByActivityCountId(activitySkuEntity.getActivityCountId());
         return true;
     }
 
-    private void cachedActivitySkuCount(Long sku, Integer stockCount) {
-        String cacheKey = Constants.RedisKey.ACTIVITY_SKU_STOCK_COUNT_KEY + sku;
+    private void cachedActivitySkuCount(Long activityId, Long sku, Integer stockCount) {
+        String cacheKey = Constants.RedisKey.ACTIVITY_SKU_STOCK_COUNT_KEY + activityId + Constants.UNDERLINE + sku;
         repository.cacheActivitySkuStockCount(cacheKey, stockCount);
     }
 
     @Override
-    public boolean subtractionActivitySkuStock(Long sku, Date endDateTime) {
-        String cacheKey = Constants.RedisKey.ACTIVITY_SKU_STOCK_COUNT_KEY + sku;
-        return repository.subtractionActivitySkuStock(sku, cacheKey, endDateTime);
+    public boolean subtractionActivitySkuStock(Long activityId, Long sku, Date endDateTime) {
+        String cacheKey = Constants.RedisKey.ACTIVITY_SKU_STOCK_COUNT_KEY + activityId + Constants.UNDERLINE + sku;
+        return repository.subtractionActivitySkuStock(activityId, sku, cacheKey);
     }
 }

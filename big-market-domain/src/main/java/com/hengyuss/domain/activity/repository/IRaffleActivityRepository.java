@@ -3,9 +3,6 @@ package com.hengyuss.domain.activity.repository;
 import com.hengyuss.domain.activity.model.aggregate.CreatePartakeOrderAggregate;
 import com.hengyuss.domain.activity.model.aggregate.CreateQuotaOrderAggregate;
 import com.hengyuss.domain.activity.model.entity.*;
-import com.hengyuss.domain.activity.model.valobj.ActivitySkuStockKeyVO;
-
-import java.util.Date;
 import java.util.List;
 
 public interface IRaffleActivityRepository {
@@ -20,17 +17,7 @@ public interface IRaffleActivityRepository {
 
     void cacheActivitySkuStockCount(String cacheKey, Integer stockCount);
 
-    boolean subtractionActivitySkuStock(Long sku, String cacheKey, Date endDateTime);
-
-    void activitySkuStockConsumeSendQueue(ActivitySkuStockKeyVO build);
-
-    ActivitySkuStockKeyVO takeQueueValue();
-
-    void clearQueueValue();
-
-    void updateActivitySkuStock(Long sku);
-
-    void clearActivitySkuStock(Long sku);
+    boolean subtractionActivitySkuStock(Long activityId, Long sku, String cacheKey);
 
     void saveCreatePartakeOrderAggregate(CreatePartakeOrderAggregate createPartakeOrderAggregate);
 
@@ -57,4 +44,14 @@ public interface IRaffleActivityRepository {
   List<SkuProductEntity> querySkuProductEntityListByActivityId(Long activityId);
 
   Integer queryRaffleActivityAccountDayPartakeCount(Long activityId, String userId);
+
+  List<String> claimActivitySkuStockDirtyKeys(int maxClaimCount, String token,
+                                               long deadlineTimeMillis);
+
+  void syncActivitySkuStock(List<String> dirtyKeys);
+
+  long ackActivitySkuStockDirtyKeys(String token, List<String> dirtyKeys);
+
+  long recoverExpiredActivitySkuStockDirtyKeys(long currentTimeMillis,
+                                                int maxRecoverCount);
 }

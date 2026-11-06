@@ -3,6 +3,7 @@ package com.hengyuss.infrastructure.redis;
 
 import org.redisson.api.*;
 
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -96,6 +97,8 @@ public interface IRedisService {
      */
     long decrBy(String key, long delta);
 
+    long decrementAndMarkDirty(String stockKey, String dirtySetKey, String dirtyMember);
+
 
     /**
      * 移除指定 key 的值
@@ -153,6 +156,14 @@ public interface IRedisService {
      * @return 值
      */
     <K, V> RMap<K, V> getMap(String key);
+
+    /**
+     * 获取 Set
+     *
+     * @param key 键
+     * @return Set
+     */
+    <T> RSet<T> getSet(String key);
 
     /**
      * 将指定的键值对添加到哈希表中
@@ -258,4 +269,15 @@ public interface IRedisService {
     Boolean setNX(String lockKey);
 
     Boolean setNX(String lockKey, long expireMills, TimeUnit timeUnit);
+
+    List<String> claimDirtyKeys(String readyKey, String processingOwnerKey,
+                                String processingDeadlineKey, int maxClaimCount,
+                                String token, long deadlineTimeMillis);
+
+    long ackDirtyKeys(String processingOwnerKey, String processingDeadlineKey,
+                      String token, List<String> keys);
+
+    long recoverExpiredDirtyKeys(String readyKey, String processingOwnerKey,
+                                 String processingDeadlineKey, long currentTimeMillis,
+                                 int maxRecoverCount);
 }

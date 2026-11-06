@@ -5,7 +5,6 @@ import com.hengyuss.domain.activity.event.ActivitySkuStockZeroMessageEvent;
 import com.hengyuss.domain.activity.model.aggregate.CreatePartakeOrderAggregate;
 import com.hengyuss.domain.activity.model.aggregate.CreateQuotaOrderAggregate;
 import com.hengyuss.domain.activity.model.entity.*;
-import com.hengyuss.domain.activity.model.valobj.ActivitySkuStockKeyVO;
 import com.hengyuss.domain.activity.model.valobj.ActivityStateVO;
 import com.hengyuss.domain.activity.model.valobj.UserRaffleOrderStateVO;
 import com.hengyuss.domain.activity.repository.IRaffleActivityRepository;
@@ -17,8 +16,6 @@ import com.hengyuss.types.common.Constants;
 import com.hengyuss.types.enums.ResponseCode;
 import com.hengyuss.types.exception.AppException;
 import lombok.extern.slf4j.Slf4j;
-import org.redisson.api.RBlockingQueue;
-import org.redisson.api.RDelayedQueue;
 import org.redisson.api.RLock;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Repository;
@@ -201,62 +198,22 @@ public class ActivityRepository implements IRaffleActivityRepository {
   }
 
   @Override
-  public boolean subtractionActivitySkuStock(Long sku, String cacheKey, Date endDateTime) {
-    long surplus = redisService.decr(cacheKey);
+  public boolean subtractionActivitySkuStock(Long activityId, Long sku, String cacheKey) {
+    String dirtyMember = activityId + Constants.UNDERLINE + sku;
+    long surplus = redisService.decrementAndMarkDirty(cacheKey,
+        Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_DIRTY_KEY, dirtyMember);
     if (surplus == 0) {
-      eventPublisher.publish(activitySkuStockZeroMessageEvent.topic(),
-          activitySkuStockZeroMessageEvent.buildEventMessage(sku));
+      try {
+        eventPublisher.publish(activitySkuStockZeroMessageEvent.topic(),
+            activitySkuStockZeroMessageEvent.buildEventMessage(sku));
+      } catch (Exception e) {
+        log.error("活动 SKU 库存归零通知发送失败，不影响库存脏状态同步 sku:{}", sku, e);
+      }
       return true;
     } else if (surplus < 0) {
-      redisService.setAtomicLong(cacheKey, 0);
       return false;
     }
-
-    String lockKey = cacheKey + Constants.UNDERLINE + surplus;
-    long expireMills =
-        endDateTime.getTime() - System.currentTimeMillis() + TimeUnit.DAYS.toMillis(1);
-    Boolean lock = redisService.setNX(lockKey, expireMills, TimeUnit.MILLISECONDS);
-    if (!lock) {
-      log.info("活动sku库存加锁失败 {}", lockKey);
-    }
-    return lock;
-  }
-
-  @Override
-  public void activitySkuStockConsumeSendQueue(ActivitySkuStockKeyVO activitySkuStockKeyVO) {
-    String cacheKey = Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_KEY;
-    RBlockingQueue<ActivitySkuStockKeyVO> blockingQueue = redisService.getBlockingQueue(cacheKey);
-    RDelayedQueue<ActivitySkuStockKeyVO> delayedQueue = redisService.getDelayedQueue(blockingQueue);
-    delayedQueue.offer(activitySkuStockKeyVO, 3, TimeUnit.SECONDS);
-  }
-
-  @Override
-  public ActivitySkuStockKeyVO takeQueueValue() {
-    String cacheKey = Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_KEY;
-    RBlockingQueue<ActivitySkuStockKeyVO> destinationQueue = redisService.getBlockingQueue(
-        cacheKey);
-    return destinationQueue.poll();
-  }
-
-  @Override
-  public void clearQueueValue() {
-    String cacheKey = Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_KEY;
-    RBlockingQueue<ActivitySkuStockKeyVO> destinationQueue = redisService.getBlockingQueue(
-        cacheKey);
-    RDelayedQueue<ActivitySkuStockKeyVO> delayedQueue = redisService.getDelayedQueue(
-        destinationQueue);
-    delayedQueue.clear();
-    destinationQueue.clear();
-  }
-
-  @Override
-  public void updateActivitySkuStock(Long sku) {
-    raffleActivitySkuDao.updateActivitySkuStock(sku);
-  }
-
-  @Override
-  public void clearActivitySkuStock(Long sku) {
-    raffleActivitySkuDao.clearActivitySkuStock(sku);
+    return true;
   }
 
   @Override
@@ -733,6 +690,57 @@ public class ActivityRepository implements IRaffleActivityRepository {
     Integer dayPartakeCount = raffleActivityAccountDayDao.queryRaffleActivityAccountDayPartakeCount(raffleActivityAccountDay);
     // 当日未参与抽奖则为0次
     return null == dayPartakeCount ? 0 : dayPartakeCount;
+  }
+
+  @Override
+  public List<String> claimActivitySkuStockDirtyKeys(int maxClaimCount, String token,
+                                                      long deadlineTimeMillis) {
+    return redisService.claimDirtyKeys(
+        Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_DIRTY_KEY,
+        Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_PROCESSING_OWNER_KEY,
+        Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_PROCESSING_DEADLINE_KEY,
+        maxClaimCount, token, deadlineTimeMillis);
+  }
+
+  @Override
+  public void syncActivitySkuStock(List<String> dirtyKeys) {
+    if (null == dirtyKeys || dirtyKeys.isEmpty()) return;
+
+    List<RaffleActivitySkuPO> poList = new ArrayList<>(dirtyKeys.size());
+    for (String dirtyKey : dirtyKeys) {
+      String[] keyParts = dirtyKey.split(Constants.UNDERLINE, 2);
+      if (2 != keyParts.length) {
+        throw new IllegalArgumentException("非法活动 SKU 库存脏 key: " + dirtyKey);
+      }
+      String activityId = keyParts[0];
+      String sku = keyParts[1];
+      String cacheKey = Constants.RedisKey.ACTIVITY_SKU_STOCK_COUNT_KEY + activityId + Constants.UNDERLINE + sku;
+      Long stock = redisService.getAtomicLong(cacheKey);
+      RaffleActivitySkuPO po = new RaffleActivitySkuPO();
+      po.setActivityId(Long.valueOf(activityId));
+      po.setStockCount(stock.intValue());
+      po.setSku(Long.valueOf(sku));
+      poList.add(po);
+    }
+    raffleActivitySkuDao.asyncActivitySkuStock(poList);
+  }
+
+  @Override
+  public long ackActivitySkuStockDirtyKeys(String token, List<String> dirtyKeys) {
+    return redisService.ackDirtyKeys(
+        Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_PROCESSING_OWNER_KEY,
+        Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_PROCESSING_DEADLINE_KEY,
+        token, dirtyKeys);
+  }
+
+  @Override
+  public long recoverExpiredActivitySkuStockDirtyKeys(long currentTimeMillis,
+                                                       int maxRecoverCount) {
+    return redisService.recoverExpiredDirtyKeys(
+        Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_DIRTY_KEY,
+        Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_PROCESSING_OWNER_KEY,
+        Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_PROCESSING_DEADLINE_KEY,
+        currentTimeMillis, maxRecoverCount);
   }
 
 }

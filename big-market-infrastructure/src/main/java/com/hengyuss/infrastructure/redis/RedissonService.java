@@ -1,6 +1,11 @@
 package com.hengyuss.infrastructure.redis;
 
+import java.util.Arrays;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import org.redisson.api.*;
+import org.redisson.client.codec.StringCodec;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
@@ -68,6 +73,24 @@ public class RedissonService implements IRedisService {
     }
 
     @Override
+    public long decrementAndMarkDirty(String stockKey, String dirtySetKey, String dirtyMember) {
+        String luaScript =
+                "local current = redis.call('get', KEYS[1]); " +
+                "if not current or tonumber(current) <= 0 then return -1 end; " +
+                "local surplus = redis.call('decr', KEYS[1]); " +
+                "redis.call('sadd', KEYS[2], ARGV[1]); " +
+                "return surplus;";
+
+        Long surplus = redissonClient.getScript(StringCodec.INSTANCE).eval(
+                RScript.Mode.READ_WRITE,
+                luaScript,
+                RScript.ReturnType.INTEGER,
+                Arrays.asList(stockKey, dirtySetKey),
+                dirtyMember);
+        return null == surplus ? -1L : surplus;
+    }
+
+    @Override
     public void remove(String key) {
         redissonClient.getBucket(key).delete();
     }
@@ -100,6 +123,11 @@ public class RedissonService implements IRedisService {
     @Override
     public <K, V> RMap<K, V> getMap(String key) {
         return redissonClient.getMap(key);
+    }
+
+    @Override
+    public <T> RSet<T> getSet(String key) {
+        return redissonClient.getSet(key);
     }
 
     public void addToMap(String key, String field, String value) {
@@ -180,6 +208,110 @@ public class RedissonService implements IRedisService {
     @Override
     public Boolean setNX(String lockKey, long expireMills, TimeUnit timeUnit) {
         return redissonClient.getBucket(lockKey).trySet("lock", expireMills, timeUnit);
+    }
+
+    @Override
+    public List<String> claimDirtyKeys(String readyKey, String processingOwnerKey,
+                                       String processingDeadlineKey, int maxClaimCount,
+                                       String token, long deadlineTimeMillis) {
+        if (maxClaimCount <= 0) return Collections.emptyList();
+
+        String luaScript =
+                "local maxClaim = tonumber(ARGV[1]); " +
+                "local token = ARGV[2]; " +
+                "local deadline = tonumber(ARGV[3]); " +
+                "local readyCount = redis.call('scard', KEYS[1]); " +
+                "local maxScan = math.min(readyCount, maxClaim * 4); " +
+                "local claimed = {}; " +
+                "local deferred = {}; " +
+                "for i = 1, maxScan do " +
+                "  if #claimed >= maxClaim then break end; " +
+                "  local member = redis.call('spop', KEYS[1]); " +
+                "  if not member then break end; " +
+                "  if redis.call('hexists', KEYS[2], member) == 0 then " +
+                "    redis.call('hset', KEYS[2], member, token); " +
+                "    redis.call('zadd', KEYS[3], deadline, member); " +
+                "    table.insert(claimed, member); " +
+                "  else " +
+                "    table.insert(deferred, member); " +
+                "  end; " +
+                "end; " +
+                "for _, member in ipairs(deferred) do " +
+                "  redis.call('sadd', KEYS[1], member); " +
+                "end; " +
+                "return claimed;";
+
+        List<Object> result = redissonClient.getScript(StringCodec.INSTANCE).eval(
+                RScript.Mode.READ_WRITE,
+                luaScript,
+                RScript.ReturnType.MULTI,
+                Arrays.asList(readyKey, processingOwnerKey, processingDeadlineKey),
+                String.valueOf(maxClaimCount), token, String.valueOf(deadlineTimeMillis));
+        if (null == result || result.isEmpty()) return Collections.emptyList();
+
+        List<String> claimedKeys = new ArrayList<>(result.size());
+        for (Object item : result) {
+            claimedKeys.add(String.valueOf(item));
+        }
+        return claimedKeys;
+    }
+
+    @Override
+    public long ackDirtyKeys(String processingOwnerKey, String processingDeadlineKey,
+                             String token, List<String> keys) {
+        if (null == keys || keys.isEmpty()) return 0L;
+
+        String luaScript =
+                "local token = ARGV[1]; " +
+                "local acked = 0; " +
+                "for i = 2, #ARGV do " +
+                "  local member = ARGV[i]; " +
+                "  if redis.call('hget', KEYS[1], member) == token then " +
+                "    redis.call('hdel', KEYS[1], member); " +
+                "    redis.call('zrem', KEYS[2], member); " +
+                "    acked = acked + 1; " +
+                "  end; " +
+                "end; " +
+                "return acked;";
+
+        Object[] args = new Object[keys.size() + 1];
+        args[0] = token;
+        for (int i = 0; i < keys.size(); i++) {
+            args[i + 1] = keys.get(i);
+        }
+        Long acked = redissonClient.getScript(StringCodec.INSTANCE).eval(
+                RScript.Mode.READ_WRITE,
+                luaScript,
+                RScript.ReturnType.INTEGER,
+                Arrays.asList(processingOwnerKey, processingDeadlineKey),
+                args);
+        return null == acked ? 0L : acked;
+    }
+
+    @Override
+    public long recoverExpiredDirtyKeys(String readyKey, String processingOwnerKey,
+                                        String processingDeadlineKey, long currentTimeMillis,
+                                        int maxRecoverCount) {
+        if (maxRecoverCount <= 0) return 0L;
+
+        String luaScript =
+                "local now = tonumber(ARGV[1]); " +
+                "local maxRecover = tonumber(ARGV[2]); " +
+                "local expired = redis.call('zrangebyscore', KEYS[3], '-inf', now, 'LIMIT', 0, maxRecover); " +
+                "for _, member in ipairs(expired) do " +
+                "  redis.call('hdel', KEYS[2], member); " +
+                "  redis.call('zrem', KEYS[3], member); " +
+                "  redis.call('sadd', KEYS[1], member); " +
+                "end; " +
+                "return #expired;";
+
+        Long recovered = redissonClient.getScript(StringCodec.INSTANCE).eval(
+                RScript.Mode.READ_WRITE,
+                luaScript,
+                RScript.ReturnType.INTEGER,
+                Arrays.asList(readyKey, processingOwnerKey, processingDeadlineKey),
+                String.valueOf(currentTimeMillis), String.valueOf(maxRecoverCount));
+        return null == recovered ? 0L : recovered;
     }
 
 }
