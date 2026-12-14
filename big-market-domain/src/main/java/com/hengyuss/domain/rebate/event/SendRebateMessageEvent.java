@@ -2,12 +2,12 @@ package com.hengyuss.domain.rebate.event;
 
 import com.hengyuss.domain.rebate.event.SendRebateMessageEvent.RebateMessage;
 import com.hengyuss.types.event.BaseEvent;
+import com.hengyuss.types.event.EventIdGenerator;
 import java.util.Date;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.apache.commons.lang3.RandomStringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -25,7 +25,7 @@ public class SendRebateMessageEvent extends BaseEvent<RebateMessage> {
     @Override
     public EventMessage<RebateMessage> buildEventMessage(RebateMessage data) {
         return EventMessage.<RebateMessage>builder()
-                .id(RandomStringUtils.randomNumeric(11))
+                .id(EventIdGenerator.nextId())
                 .timestamp(new Date())
                 .data(data)
                 .build();

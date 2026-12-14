@@ -1,7 +1,7 @@
 package com.hengyuss.domain.activity.event;
 
 import com.hengyuss.types.event.BaseEvent;
-import org.apache.commons.lang3.RandomStringUtils;
+import com.hengyuss.types.event.EventIdGenerator;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -17,7 +17,7 @@ public class ActivitySkuStockZeroMessageEvent extends BaseEvent<Long> {
     @Override
     public EventMessage<Long> buildEventMessage(Long sku) {
         return EventMessage.<Long>builder()
-                .id(RandomStringUtils.randomNumeric(11))
+                .id(EventIdGenerator.nextId())
                 .timestamp(new Date())
                 .data(sku)
                 .build();

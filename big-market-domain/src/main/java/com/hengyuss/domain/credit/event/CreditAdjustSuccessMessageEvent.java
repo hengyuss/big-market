@@ -2,13 +2,13 @@ package com.hengyuss.domain.credit.event;
 
 import com.hengyuss.domain.credit.event.CreditAdjustSuccessMessageEvent.CreditAdjustSuccessMessage;
 import com.hengyuss.types.event.BaseEvent;
+import com.hengyuss.types.event.EventIdGenerator;
 import java.math.BigDecimal;
 import java.util.Date;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.apache.commons.lang3.RandomStringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -23,7 +23,7 @@ public class CreditAdjustSuccessMessageEvent extends BaseEvent<CreditAdjustSucce
   public EventMessage<CreditAdjustSuccessMessage> buildEventMessage(
       CreditAdjustSuccessMessage data) {
     return EventMessage.<CreditAdjustSuccessMessage>builder()
-        .id(RandomStringUtils.randomNumeric(11))
+        .id(EventIdGenerator.nextId())
         .timestamp(new Date())
         .data(data)
         .build();

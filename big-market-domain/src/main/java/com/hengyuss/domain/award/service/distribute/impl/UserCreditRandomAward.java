@@ -10,6 +10,8 @@ import com.hengyuss.domain.award.service.distribute.IDistributeAward;
 import com.hengyuss.types.common.Constants;
 import java.math.BigDecimal;
 import java.math.MathContext;
+import java.util.ArrayList;
+import java.util.List;
 import javax.annotation.Resource;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
@@ -23,6 +25,24 @@ public class UserCreditRandomAward implements IDistributeAward {
 
   @Override
   public void giveOutPrizes(DistributeAwardEntity distributeAwardEntity) {
+    awardRepository.saveGiveOutPrizesAggregate(
+        buildGiveOutPrizesAggregate(distributeAwardEntity));
+  }
+
+  @Override
+  public void giveOutPrizesBatch(
+      List<DistributeAwardEntity> distributeAwardEntities) {
+    List<GiveOutPrizesAggregate> giveOutPrizesAggregates =
+        new ArrayList<>(distributeAwardEntities.size());
+    for (DistributeAwardEntity distributeAwardEntity : distributeAwardEntities) {
+      giveOutPrizesAggregates.add(
+          buildGiveOutPrizesAggregate(distributeAwardEntity));
+    }
+    awardRepository.saveGiveOutPrizesAggregateBatch(giveOutPrizesAggregates);
+  }
+
+  private GiveOutPrizesAggregate buildGiveOutPrizesAggregate(
+      DistributeAwardEntity distributeAwardEntity) {
     Integer awardId = distributeAwardEntity.getAwardId();
     String awardConfig = distributeAwardEntity.getAwardConfig();
 
@@ -50,10 +70,7 @@ public class UserCreditRandomAward implements IDistributeAward {
     giveOutPrizesAggregate.setUserId(distributeAwardEntity.getUserId());
     giveOutPrizesAggregate.setUserCreditAwardEntity(userCreditAwardEntity);
     giveOutPrizesAggregate.setUserAwardRecord(userAwardRecordEntity);
-
-    awardRepository.saveGiveOutPrizesAggregate(giveOutPrizesAggregate);
-
-
+    return giveOutPrizesAggregate;
   }
 
 

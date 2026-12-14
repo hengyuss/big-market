@@ -6,7 +6,6 @@ import com.hengyuss.domain.rebate.model.entity.BehaviorEntity;
 import com.hengyuss.domain.rebate.model.entity.BehaviorRebateOrderEntity;
 import com.hengyuss.domain.rebate.model.entity.TaskEntity;
 import com.hengyuss.domain.rebate.model.valobj.DailyBehaviorRebateVO;
-import com.hengyuss.domain.rebate.model.valobj.TaskStateVO;
 import com.hengyuss.domain.rebate.repository.IBehaviorRebateRepository;
 import com.hengyuss.types.common.Constants;
 import com.hengyuss.types.event.BaseEvent;
@@ -63,8 +62,6 @@ public class BehaviorRebateService implements IBehaviorRebateService{
       taskEntity.setTopic(sendRebateMessageEvent.topic());
       taskEntity.setMessageId(rebateMessageEventMessage.getId());
       taskEntity.setMessage(rebateMessageEventMessage);
-      taskEntity.setState(TaskStateVO.create);
-
       BehaviorRebateAggregate behaviorRebateAggregate = BehaviorRebateAggregate.builder()
           .userId(behaviorEntity.getUserId())
           .behaviorRebateOrderEntity(behaviorRebateOrderEntity)

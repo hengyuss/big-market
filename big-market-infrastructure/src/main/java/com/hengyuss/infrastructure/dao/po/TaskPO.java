@@ -23,8 +23,23 @@ public class TaskPO {
     /** 消息主体 */
     private String message;
 
-    /** 任务状态：create、completed、fail */
+    /** 任务状态：processing、completed、fail、dead */
     private String state;
+
+    /** 本次处理尝试的所有者令牌 */
+    private String ownerToken;
+
+    /** 本次处理租约的到期时间 */
+    private Date leaseUntil;
+
+    /** 累计认领次数 */
+    private Integer attemptCount;
+
+    /** 下次允许重试的时间 */
+    private Date nextRetryTime;
+
+    /** 最近一次处理失败的错误摘要 */
+    private String lastError;
 
     /** 创建时间 */
     private Date createTime;

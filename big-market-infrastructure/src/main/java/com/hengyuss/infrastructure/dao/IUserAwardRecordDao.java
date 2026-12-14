@@ -15,7 +15,8 @@ public interface IUserAwardRecordDao {
 
   UserAwardRecordPO queryByPrimaryId(@Param("id") Long id);
 
-  UserAwardRecordPO queryByOrderId(@Param("orderId") String orderId);
+  @DBRouter(key = "userId")
+  UserAwardRecordPO queryByOrderId(UserAwardRecordPO userAwardRecordReq);
 
   /**
    * 新增记录，返回影响行数并回填自增ID。

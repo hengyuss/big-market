@@ -5,6 +5,7 @@ import com.hengyuss.domain.activity.event.ActivitySkuStockZeroMessageEvent;
 import com.hengyuss.domain.activity.model.aggregate.CreatePartakeOrderAggregate;
 import com.hengyuss.domain.activity.model.aggregate.CreateQuotaOrderAggregate;
 import com.hengyuss.domain.activity.model.entity.*;
+import com.hengyuss.domain.activity.model.valobj.ActivitySkuStockTaskStatsVO;
 import com.hengyuss.domain.activity.model.valobj.ActivityStateVO;
 import com.hengyuss.domain.activity.model.valobj.UserRaffleOrderStateVO;
 import com.hengyuss.domain.activity.repository.IRaffleActivityRepository;
@@ -699,7 +700,25 @@ public class ActivityRepository implements IRaffleActivityRepository {
         Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_DIRTY_KEY,
         Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_PROCESSING_OWNER_KEY,
         Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_PROCESSING_DEADLINE_KEY,
+        Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_DEAD_KEY,
         maxClaimCount, token, deadlineTimeMillis);
+  }
+
+  @Override
+  public ActivitySkuStockTaskStatsVO queryActivitySkuStockTaskStats() {
+    List<Long> counts = redisService.queryDirtyTaskStats(
+        Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_DIRTY_KEY,
+        Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_PROCESSING_OWNER_KEY,
+        Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_PROCESSING_DEADLINE_KEY,
+        Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_RETRY_COUNT_KEY,
+        Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_DEAD_KEY);
+
+    return new ActivitySkuStockTaskStatsVO(
+        counts.get(0),
+        counts.get(1),
+        counts.get(2),
+        counts.get(3),
+        counts.get(4));
   }
 
   @Override
@@ -730,6 +749,7 @@ public class ActivityRepository implements IRaffleActivityRepository {
     return redisService.ackDirtyKeys(
         Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_PROCESSING_OWNER_KEY,
         Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_PROCESSING_DEADLINE_KEY,
+        Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_RETRY_COUNT_KEY,
         token, dirtyKeys);
   }
 
@@ -741,6 +761,70 @@ public class ActivityRepository implements IRaffleActivityRepository {
         Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_PROCESSING_OWNER_KEY,
         Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_PROCESSING_DEADLINE_KEY,
         currentTimeMillis, maxRecoverCount);
+  }
+
+  @Override
+  public long rescheduleActivitySkuStockDirtyKeys(String token, List<String> dirtyKeys,
+      long retryTimeMillis) {
+    return redisService.rescheduleDirtyKeys(
+        Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_PROCESSING_OWNER_KEY,
+        Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_PROCESSING_DEADLINE_KEY,
+        token,
+        dirtyKeys,
+        retryTimeMillis);
+  }
+
+  @Override
+  public List<String> renewDirtyKeyLeases(String token, List<String> dirtyKeys,
+      long retryTimeMillis) {
+    return redisService.renewDirtyKeyLeases(
+        Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_PROCESSING_OWNER_KEY,
+        Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_PROCESSING_DEADLINE_KEY,
+        token,
+        dirtyKeys,
+        retryTimeMillis);
+  }
+
+  @Override
+  public long incrementActivitySkuStockRetryCount(String token, String dirtyKey) {
+    return redisService.incrementRetryCountIfOwned(
+        Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_PROCESSING_OWNER_KEY,
+        Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_RETRY_COUNT_KEY,
+        token,
+        dirtyKey);
+  }
+
+  @Override
+  public long deadLetterActivitySkuStockDirtyKey(
+      String token,
+      String dirtyKey,
+      String reason,
+      long deadTimeMillis) {
+
+    return redisService.deadLetterDirtyKeyIfOwned(
+        Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_DIRTY_KEY,
+        Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_PROCESSING_OWNER_KEY,
+        Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_PROCESSING_DEADLINE_KEY,
+        Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_DEAD_KEY,
+        Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_DEAD_REASON_KEY,
+        Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_DEAD_TIME_KEY,
+        token,
+        dirtyKey,
+        reason,
+        deadTimeMillis);
+  }
+
+  @Override
+  public long replayDeadActivitySkuStockDirtyKey(String dirtyKey) {
+    return redisService.replayDeadDirtyKey(
+        Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_DIRTY_KEY,
+        Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_PROCESSING_OWNER_KEY,
+        Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_PROCESSING_DEADLINE_KEY,
+        Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_RETRY_COUNT_KEY,
+        Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_DEAD_KEY,
+        Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_DEAD_REASON_KEY,
+        Constants.RedisKey.ACTIVITY_SKU_COUNT_QUERY_DEAD_TIME_KEY,
+        dirtyKey);
   }
 
 }

@@ -262,6 +262,11 @@ public interface IRedisService {
 
     Long getAtomicLong(String key);
 
+    /**
+     * 读取已存在的原子数值；Key 不存在时返回 null，避免把缓存缺失误判为库存 0。
+     */
+    Long getAtomicLongIfExists(String key);
+
     void setAtomicLong(String cacheKey, Long awardCount);
 
     void setAtomicLong(String cacheKey, Integer awardCount);
@@ -271,13 +276,58 @@ public interface IRedisService {
     Boolean setNX(String lockKey, long expireMills, TimeUnit timeUnit);
 
     List<String> claimDirtyKeys(String readyKey, String processingOwnerKey,
-                                String processingDeadlineKey, int maxClaimCount,
+                                String processingDeadlineKey, String deadKey,
+                                int maxClaimCount,
                                 String token, long deadlineTimeMillis);
 
+    List<Long> queryDirtyTaskStats(
+        String readyKey,
+        String processingOwnerKey,
+        String processingDeadlineKey,
+        String retryCountKey,
+        String deadKey);
+
     long ackDirtyKeys(String processingOwnerKey, String processingDeadlineKey,
-                      String token, List<String> keys);
+                      String retryCountKey, String token, List<String> keys);
 
     long recoverExpiredDirtyKeys(String readyKey, String processingOwnerKey,
                                  String processingDeadlineKey, long currentTimeMillis,
                                  int maxRecoverCount);
+
+    long rescheduleDirtyKeys(String processingOwnerKey, String processingDeadlineKey, String token, List<String> keys, long retryTimeMillis);
+
+    List<String> renewDirtyKeyLeases(
+        String processingOwnerKey,
+        String processingDeadlineKey,
+        String token,
+        List<String> keys,
+        long newDeadlineMillis);
+
+    long incrementRetryCountIfOwned(
+        String processingOwnerKey,
+        String retryCountKey,
+        String token,
+        String dirtyKey);
+
+    long deadLetterDirtyKeyIfOwned(
+        String readyKey,
+        String processingOwnerKey,
+        String processingDeadlineKey,
+        String deadKey,
+        String deadReasonKey,
+        String deadTimeKey,
+        String token,
+        String dirtyKey,
+        String reason,
+        long deadTimeMillis);
+
+    long replayDeadDirtyKey(
+        String readyKey,
+        String processingOwnerKey,
+        String processingDeadlineKey,
+        String retryCountKey,
+        String deadKey,
+        String deadReasonKey,
+        String deadTimeKey,
+        String dirtyKey);
 }

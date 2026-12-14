@@ -299,15 +299,21 @@ CREATE TABLE `task` (
   `id` int(11) unsigned NOT NULL AUTO_INCREMENT COMMENT '自增ID',
   `user_id` varchar(32) NOT NULL COMMENT '用户ID',
   `topic` varchar(32) NOT NULL COMMENT '消息主题',
-  `message_id` varchar(11) DEFAULT NULL COMMENT '消息编号',
+  `message_id` varchar(32) DEFAULT NULL COMMENT '消息编号',
   `message` varchar(512) NOT NULL COMMENT '消息主体',
-  `state` varchar(16) NOT NULL DEFAULT 'create' COMMENT '任务状态；create-创建、completed-完成、fail-失败',
+  `state` varchar(16) NOT NULL COMMENT '任务状态；processing-处理中、completed-完成、fail-待重试、dead-终止',
+  `owner_token` varchar(64) DEFAULT NULL COMMENT '本次任务认领令牌',
+  `lease_until` datetime(3) DEFAULT NULL COMMENT '处理租约到期时间',
+  `attempt_count` int unsigned NOT NULL DEFAULT '0' COMMENT '累计认领次数',
+  `next_retry_time` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '下次允许重试时间',
+  `last_error` varchar(512) DEFAULT NULL COMMENT '最近一次失败摘要',
   `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_message_id` (`message_id`),
-  KEY `idx_state` (`state`),
-  KEY `idx_create_time` (`update_time`)
+  KEY `idx_create_time` (`update_time`),
+  KEY `idx_task_ready` (`state`,`next_retry_time`,`id`),
+  KEY `idx_task_lease` (`state`,`lease_until`,`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='任务表，发送MQ';
 
 LOCK TABLES `task` WRITE;
@@ -1006,7 +1012,8 @@ CREATE TABLE `user_credit_account` (
   `account_status` varchar(8) NOT NULL COMMENT '账户状态【open - 可用，close - 冻结】',
   `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_user_id` (`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户积分账户';
 
 LOCK TABLES `user_credit_account` WRITE;

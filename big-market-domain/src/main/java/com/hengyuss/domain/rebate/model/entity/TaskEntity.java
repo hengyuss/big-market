@@ -1,7 +1,6 @@
 package com.hengyuss.domain.rebate.model.entity;
 
 import com.hengyuss.domain.rebate.event.SendRebateMessageEvent;
-import com.hengyuss.domain.rebate.model.valobj.TaskStateVO;
 import com.hengyuss.types.event.BaseEvent;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -27,7 +26,4 @@ public class TaskEntity {
     private String messageId;
     /** 消息主体 */
     private BaseEvent.EventMessage<SendRebateMessageEvent.RebateMessage> message;
-    /** 任务状态；create-创建、completed-完成、fail-失败 */
-    private TaskStateVO state;
-
 }

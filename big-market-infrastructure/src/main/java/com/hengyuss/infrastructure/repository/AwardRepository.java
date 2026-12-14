@@ -8,18 +8,21 @@ import com.hengyuss.domain.award.model.entity.TaskEntity;
 import com.hengyuss.domain.award.model.entity.UserAwardRecordEntity;
 import com.hengyuss.domain.award.model.entity.UserCreditAwardEntity;
 import com.hengyuss.domain.award.repository.IAwardRepository;
+import com.hengyuss.domain.task.service.ITaskService;
 import com.hengyuss.infrastructure.dao.IAwardDao;
-import com.hengyuss.infrastructure.dao.ITaskDao;
 import com.hengyuss.infrastructure.dao.IUserAwardRecordDao;
 import com.hengyuss.infrastructure.dao.IUserCreditAccountDao;
 import com.hengyuss.infrastructure.dao.IUserRaffleOrderDao;
-import com.hengyuss.infrastructure.dao.po.TaskPO;
 import com.hengyuss.infrastructure.dao.po.UserAwardRecordPO;
 import com.hengyuss.infrastructure.dao.po.UserCreditAccountPO;
 import com.hengyuss.infrastructure.dao.po.UserRaffleOrderPO;
-import com.hengyuss.infrastructure.event.EventPublisher;
 import com.hengyuss.types.enums.ResponseCode;
 import com.hengyuss.types.exception.AppException;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Repository;
@@ -31,9 +34,9 @@ import javax.annotation.Resource;
 @Slf4j
 public class AwardRepository implements IAwardRepository {
 
+    private static final String AWARD_STATE_COMPLETED = "completed";
 
-    @Resource
-    private ITaskDao taskDao;
+
     @Resource
     private IUserAwardRecordDao userAwardRecordDao;
     @Resource
@@ -41,7 +44,7 @@ public class AwardRepository implements IAwardRepository {
     @Resource
     private TransactionTemplate transactionTemplate;
     @Resource
-    private EventPublisher eventPublisher;
+    private ITaskService taskService;
     @Resource
     private IUserRaffleOrderDao userRaffleOrderDao;
     @Resource
@@ -70,12 +73,12 @@ public class AwardRepository implements IAwardRepository {
         userAwardRecord.setAwardTime(userAwardRecordEntity.getAwardTime());
         userAwardRecord.setAwardState(userAwardRecordEntity.getAwardState().getCode());
 
-        TaskPO task = new TaskPO();
+        com.hengyuss.domain.task.model.entity.TaskEntity task =
+            new com.hengyuss.domain.task.model.entity.TaskEntity();
         task.setUserId(taskEntity.getUserId());
         task.setTopic(taskEntity.getTopic());
         task.setMessageId(taskEntity.getMessageId());
         task.setMessage(JSON.toJSONString(taskEntity.getMessage()));
-        task.setState(taskEntity.getState().getCode());
 
         UserRaffleOrderPO userRaffleOrderReq = new UserRaffleOrderPO();
         userRaffleOrderReq.setUserId(userAwardRecordEntity.getUserId());
@@ -88,7 +91,8 @@ public class AwardRepository implements IAwardRepository {
                     // 写入记录
                     userAwardRecordDao.insert(userAwardRecord);
                     // 写入任务
-                    taskDao.insert(task);
+                    // 与业务数据在同一事务中直接写成 processing，省掉提交后的认领事务。
+                    taskService.createClaimedTask(task);
                     int count = userRaffleOrderDao.updateUserRaffleOrderStateUsed(userRaffleOrderReq);
                     if (1 != count){
                         status.setRollbackOnly();
@@ -107,13 +111,16 @@ public class AwardRepository implements IAwardRepository {
         }
 
         try {
-            // 发送消息【在事务外执行，如果失败还有任务补偿】
-            eventPublisher.publish(task.getTopic(), task.getMessage());
-            // 更新数据库记录，task 任务表
-            taskDao.updateTaskSendMessageCompleted(task);
+            // 业务事务提交后尝试即时派发；异常时由 task 定时任务继续补偿。
+            taskService.publishClaimedTask(task);
         } catch (Exception e) {
-            log.error("写入中奖记录，发送MQ消息失败 userId: {} topic: {}", userId, task.getTopic());
-            taskDao.updateTaskSendMessageFail(task);
+            log.error(
+                "写入中奖记录，即时派发MQ任务异常，等待定时补偿 userId:{} taskId:{} messageId:{} topic:{}",
+                userId,
+                task.getId(),
+                task.getMessageId(),
+                task.getTopic(),
+                e);
         }
 
     }
@@ -126,8 +133,69 @@ public class AwardRepository implements IAwardRepository {
   @Override
   public void saveGiveOutPrizesAggregate(GiveOutPrizesAggregate giveOutPrizesAggregate) {
     String userId = giveOutPrizesAggregate.getUserId();
-    UserAwardRecordEntity userAwardRecord = giveOutPrizesAggregate.getUserAwardRecord();
-    UserCreditAwardEntity userCreditAwardEntity = giveOutPrizesAggregate.getUserCreditAwardEntity();
+    try {
+      dbRouter.doRouter(userId);
+      transactionTemplate.execute(status -> {
+        persistGiveOutPrizesAggregate(giveOutPrizesAggregate);
+        return null;
+      });
+    }finally {
+      dbRouter.clear();
+    }
+  }
+
+  @Override
+  public void saveGiveOutPrizesAggregateBatch(
+      List<GiveOutPrizesAggregate> giveOutPrizesAggregates) {
+    if (null == giveOutPrizesAggregates || giveOutPrizesAggregates.isEmpty()) {
+      return;
+    }
+
+    Map<Integer, List<GiveOutPrizesAggregate>> aggregatesByDatabase =
+        new TreeMap<>();
+    for (GiveOutPrizesAggregate giveOutPrizesAggregate
+        : giveOutPrizesAggregates) {
+      int databaseIndex = databaseIndex(giveOutPrizesAggregate.getUserId());
+      aggregatesByDatabase
+          .computeIfAbsent(databaseIndex, key -> new ArrayList<>())
+          .add(giveOutPrizesAggregate);
+    }
+
+    Comparator<GiveOutPrizesAggregate> lockOrder =
+        Comparator.comparing(GiveOutPrizesAggregate::getUserId)
+            .thenComparing(
+                aggregate -> aggregate.getUserAwardRecord().getOrderId());
+
+    for (Map.Entry<Integer, List<GiveOutPrizesAggregate>> entry
+        : aggregatesByDatabase.entrySet()) {
+      List<GiveOutPrizesAggregate> databaseAggregates = entry.getValue();
+      databaseAggregates.sort(lockOrder);
+
+      try {
+        // DataSourceTransactionManager在回调执行前取得连接，因此必须先选定数据库。
+        dbRouter.setDBKey(entry.getKey());
+        transactionTemplate.execute(status -> {
+          for (GiveOutPrizesAggregate giveOutPrizesAggregate
+              : databaseAggregates) {
+            // 同一事务固定在同一数据库内；这里仅继续选择该用户对应的分表。
+            dbRouter.doRouter(giveOutPrizesAggregate.getUserId());
+            persistGiveOutPrizesAggregate(giveOutPrizesAggregate);
+          }
+          return null;
+        });
+      } finally {
+        dbRouter.clear();
+      }
+    }
+  }
+
+  private void persistGiveOutPrizesAggregate(
+      GiveOutPrizesAggregate giveOutPrizesAggregate) {
+    String userId = giveOutPrizesAggregate.getUserId();
+    UserAwardRecordEntity userAwardRecord =
+        giveOutPrizesAggregate.getUserAwardRecord();
+    UserCreditAwardEntity userCreditAwardEntity =
+        giveOutPrizesAggregate.getUserCreditAwardEntity();
 
     UserAwardRecordPO userAwardRecordPO = new UserAwardRecordPO();
     userAwardRecordPO.setUserId(userId);
@@ -140,34 +208,63 @@ public class AwardRepository implements IAwardRepository {
     userCreditAccountPO.setAvailableAmount(userCreditAwardEntity.getCreditAmount());
     userCreditAccountPO.setAccountStatus("open");
 
-
     try {
-      dbRouter.doRouter(userId);
-      transactionTemplate.execute(status -> {
-        try {
-          int updateAccountCount = userCreditAccountDao.updateAddAmount(userCreditAccountPO);
-          if (0 == updateAccountCount) {
-            userCreditAccountDao.insert(userCreditAccountPO);
-          }
+      // 先通过 create -> completed 条件更新取得本次发奖执行权。
+      int updateAwardCount =
+          userAwardRecordDao.updateAwardRecordCompletedState(userAwardRecordPO);
+      if (0 == updateAwardCount) {
+        UserAwardRecordPO existingRecord =
+            userAwardRecordDao.queryByOrderId(userAwardRecordPO);
 
-          // 更新奖品记录
-          int updateAwardCount = userAwardRecordDao.updateAwardRecordCompletedState(userAwardRecordPO);
-          if (0 == updateAwardCount) {
-            log.warn("更新中奖记录，重复更新拦截 userId:{} giveOutPrizesAggregate:{}", userId, JSON.toJSONString(giveOutPrizesAggregate));
-            status.setRollbackOnly();
-          }
-
-          return 1;
-        }catch (DuplicateKeyException e){
-          status.setRollbackOnly();
-          log.error("更新中奖记录,唯一索引冲突 userId: {}", userId, e);
-          throw new AppException(ResponseCode.INDEX_DUP.getCode(), e);
+        if (null == existingRecord) {
+          throw new AppException(
+              "AWARD_RECORD_NOT_FOUND",
+              "发奖记录不存在，userId:"
+                  + userId
+                  + " orderId:"
+                  + userAwardRecord.getOrderId());
         }
-      });
-    }finally {
-      dbRouter.clear();
+
+        if (AWARD_STATE_COMPLETED.equals(existingRecord.getAwardState())) {
+          log.info(
+              "重复发奖消息已幂等拦截 userId:{} orderId:{}",
+              userId,
+              userAwardRecord.getOrderId());
+          return;
+        }
+
+        throw new AppException(
+            "AWARD_STATE_INVALID",
+            "发奖记录状态异常，userId:"
+                + userId
+                + " orderId:"
+                + userAwardRecord.getOrderId()
+                + " state:"
+                + existingRecord.getAwardState());
+      }
+
+      // 只有取得发奖执行权的首次消费，才允许增加积分。
+      int updateAccountCount = userCreditAccountDao.updateAddAmount(userCreditAccountPO);
+      if (0 == updateAccountCount) {
+        userCreditAccountDao.insert(userCreditAccountPO);
+      }
+    } catch (DuplicateKeyException e) {
+      log.error("更新中奖记录,唯一索引冲突 userId: {}", userId, e);
+      throw new AppException(ResponseCode.INDEX_DUP.getCode(), e);
+    }
+  }
+
+  private int databaseIndex(String userId) {
+    int databaseCount = dbRouter.dbCount();
+    int tableCount = dbRouter.tbCount();
+    int routingSize = databaseCount * tableCount;
+    if (databaseCount <= 0 || tableCount <= 0 || routingSize <= 0) {
+      throw new IllegalStateException("分库分表数量配置必须大于0");
     }
 
+    int hash = userId.hashCode();
+    int routingIndex = (routingSize - 1) & (hash ^ (hash >>> 16));
+    return routingIndex / tableCount + 1;
   }
 
   @Override

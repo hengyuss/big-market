@@ -8,13 +8,11 @@ import com.hengyuss.domain.rebate.model.entity.TaskEntity;
 import com.hengyuss.domain.rebate.model.valobj.BehaviorTypeVO;
 import com.hengyuss.domain.rebate.model.valobj.DailyBehaviorRebateVO;
 import com.hengyuss.domain.rebate.repository.IBehaviorRebateRepository;
+import com.hengyuss.domain.task.service.ITaskService;
 import com.hengyuss.infrastructure.dao.IDailyBehaviorRebateDao;
-import com.hengyuss.infrastructure.dao.ITaskDao;
 import com.hengyuss.infrastructure.dao.IUserBehaviorRebateOrderDao;
 import com.hengyuss.infrastructure.dao.po.DailyBehaviorRebatePO;
-import com.hengyuss.infrastructure.dao.po.TaskPO;
 import com.hengyuss.infrastructure.dao.po.UserBehaviorRebateOrderPO;
-import com.hengyuss.infrastructure.event.EventPublisher;
 import com.hengyuss.types.enums.ResponseCode;
 import com.hengyuss.types.exception.AppException;
 import java.util.ArrayList;
@@ -35,13 +33,11 @@ public class BehaviorRebateRepository implements IBehaviorRebateRepository {
   @Resource
   private IUserBehaviorRebateOrderDao userBehaviorRebateOrderDao;
   @Resource
-  private ITaskDao taskDao;
-  @Resource
   private IDBRouterStrategy dbRouter;
   @Resource
   private TransactionTemplate transactionTemplate;
   @Resource
-  private EventPublisher eventPublisher;
+  private ITaskService taskService;
 
   @Override
   public List<DailyBehaviorRebateVO> queryDailyBehaviorRebateConfig(BehaviorTypeVO behaviorTypeVO) {
@@ -88,6 +84,8 @@ public class BehaviorRebateRepository implements IBehaviorRebateRepository {
   @Override
   public void saveUserRebateRecord(String userId,
       List<BehaviorRebateAggregate> behaviorRebateAggregates) {
+    List<com.hengyuss.domain.task.model.entity.TaskEntity> tasks =
+        new ArrayList<>(behaviorRebateAggregates.size());
     try {
       dbRouter.doRouter(userId);
       transactionTemplate.execute(status -> {
@@ -108,13 +106,14 @@ public class BehaviorRebateRepository implements IBehaviorRebateRepository {
 
             // 任务对象
             TaskEntity taskEntity = behaviorRebateAggregate.getTaskEntity();
-            TaskPO task = new TaskPO();
+            com.hengyuss.domain.task.model.entity.TaskEntity task =
+                new com.hengyuss.domain.task.model.entity.TaskEntity();
             task.setUserId(taskEntity.getUserId());
             task.setTopic(taskEntity.getTopic());
             task.setMessageId(taskEntity.getMessageId());
             task.setMessage(JSON.toJSONString(taskEntity.getMessage()));
-            task.setState(taskEntity.getState().getCode());
-            taskDao.insert(task);
+            taskService.createClaimedTask(task);
+            tasks.add(task);
           }
           return 1;
         } catch (DuplicateKeyException e) {
@@ -127,20 +126,18 @@ public class BehaviorRebateRepository implements IBehaviorRebateRepository {
       dbRouter.clear();
     }
 
-    // 同步发送MQ消息
-    for (BehaviorRebateAggregate behaviorRebateAggregate : behaviorRebateAggregates) {
-      TaskEntity taskEntity = behaviorRebateAggregate.getTaskEntity();
-      TaskPO task = new TaskPO();
-      task.setUserId(taskEntity.getUserId());
-      task.setMessageId(taskEntity.getMessageId());
+    // 事务提交后逐条尝试即时派发；异常任务由定时任务继续补偿。
+    for (com.hengyuss.domain.task.model.entity.TaskEntity task : tasks) {
       try {
-        // 发送消息【在事务外执行，如果失败还有任务补偿】
-        eventPublisher.publish(taskEntity.getTopic(), taskEntity.getMessage());
-        // 更新数据库记录，task 任务表
-        taskDao.updateTaskSendMessageCompleted(task);
+        taskService.publishClaimedTask(task);
       } catch (Exception e) {
-        log.error("写入返利记录，发送MQ消息失败 userId: {} topic: {}", userId, task.getTopic());
-        taskDao.updateTaskSendMessageFail(task);
+        log.error(
+            "写入返利记录，即时派发MQ任务异常，等待定时补偿 userId:{} taskId:{} messageId:{} topic:{}",
+            userId,
+            task.getId(),
+            task.getMessageId(),
+            task.getTopic(),
+            e);
       }
     }
 

@@ -5,11 +5,14 @@ services:
   mysql:
     image: mysql:8.0.32
     container_name: mysql
-    command: --default-authentication-plugin=mysql_native_password
+    command:
+      - --default-authentication-plugin=mysql_native_password
+      # 约445MiB热工作集在128MiB下产生缓存抖动；1GiB与2GiB压测性能等价。
+      - --innodb-buffer-pool-size=1G
     restart: always
     environment:
       TZ: Asia/Shanghai
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD}
     ports:
       - "13306:3306"
     volumes:
@@ -33,7 +36,7 @@ services:
     environment:
       - PMA_HOST=mysql
       - PMA_PORT=3306
-      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD}
     depends_on:
       mysql:
         condition: service_healthy
@@ -43,14 +46,17 @@ services:
   # Redis
   redis:
     image: redis:6.2
-    container_name: redis
+    container_name: big-market-redis
     restart: always
     hostname: redis
-    privileged: true
+    mem_limit: 512m
+    mem_reservation: 128m
+    memswap_limit: 512m
     ports:
-      - 16379:6379
+      - "127.0.0.1:16379:6379"
     volumes:
-      - ./redis/redis.conf:/usr/local/etc/redis/redis.conf
+      - ./redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+      - big-market-redis-data:/data
     command: redis-server /usr/local/etc/redis/redis.conf
     networks:
       - my-network
@@ -70,8 +76,8 @@ services:
       - 8081:8081
     environment:
       - REDIS_HOSTS=local:redis:6379
-      - HTTP_USER=admin
-      - HTTP_PASSWORD=${REDIS_ADMIN_PASSWORD}
+      - HTTP_USER=${REDIS_ADMIN_USER:-admin}
+      - HTTP_PASSWORD=${REDIS_ADMIN_PASSWORD:?Set REDIS_ADMIN_PASSWORD}
       - LANG=C.UTF-8
       - LANGUAGE=C.UTF-8
       - LC_ALL=C.UTF-8
@@ -84,3 +90,6 @@ services:
 networks:
   my-network:
     driver: bridge
+
+volumes:
+  big-market-redis-data:

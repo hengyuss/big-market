@@ -18,7 +18,7 @@
         id, sku, activity_id, activity_count_id, stock_count, stock_count_surplus, product_amount, create_time, update_time
     </sql>
 
-    <update id="asyncActivitySkuStock">
+    <update id="asyncActivitySkuStock" timeout="5">
         UPDATE raffle_activity_sku
         SET stock_count_surplus = CASE
         <foreach collection="poList" item="item">

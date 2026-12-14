@@ -10,6 +10,11 @@ services:
     ports:
       - "8091:8091"
     environment:
+      - MYSQL_USERNAME
+      - MYSQL_PASSWORD
+      - RABBITMQ_ADDRESSES
+      - RABBITMQ_USERNAME
+      - RABBITMQ_PASSWORD
       - TZ=PRC
       - SERVER_PORT=8091
     volumes:

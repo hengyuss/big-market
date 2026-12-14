@@ -1,6 +1,5 @@
 package com.hengyuss.domain.credit.model.entity;
 
-import com.hengyuss.domain.award.model.valobj.TaskStateVO;
 import com.hengyuss.domain.credit.event.CreditAdjustSuccessMessageEvent;
 import com.hengyuss.types.event.BaseEvent;
 import lombok.AllArgsConstructor;
@@ -27,7 +26,4 @@ public class TaskEntity {
     private String messageId;
     /** 消息主体 */
     private BaseEvent.EventMessage<CreditAdjustSuccessMessageEvent.CreditAdjustSuccessMessage> message;
-    /** 任务状态；create-创建、completed-完成、fail-失败 */
-    private TaskStateVO state;
-
 }

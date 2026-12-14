@@ -3,6 +3,7 @@ package com.hengyuss.domain.activity.repository;
 import com.hengyuss.domain.activity.model.aggregate.CreatePartakeOrderAggregate;
 import com.hengyuss.domain.activity.model.aggregate.CreateQuotaOrderAggregate;
 import com.hengyuss.domain.activity.model.entity.*;
+import com.hengyuss.domain.activity.model.valobj.ActivitySkuStockTaskStatsVO;
 import java.util.List;
 
 public interface IRaffleActivityRepository {
@@ -48,10 +49,37 @@ public interface IRaffleActivityRepository {
   List<String> claimActivitySkuStockDirtyKeys(int maxClaimCount, String token,
                                                long deadlineTimeMillis);
 
+  ActivitySkuStockTaskStatsVO queryActivitySkuStockTaskStats();
+
   void syncActivitySkuStock(List<String> dirtyKeys);
 
   long ackActivitySkuStockDirtyKeys(String token, List<String> dirtyKeys);
 
   long recoverExpiredActivitySkuStockDirtyKeys(long currentTimeMillis,
                                                 int maxRecoverCount);
+
+  long rescheduleActivitySkuStockDirtyKeys(
+    String token,
+    List<String> dirtyKeys,
+    long retryTimeMillis);
+
+  List<String> renewDirtyKeyLeases(
+      String token,
+      List<String> dirtyKeys,
+      long retryTimeMillis);
+
+  long incrementActivitySkuStockRetryCount(
+      String token,
+      String dirtyKey);
+
+  long deadLetterActivitySkuStockDirtyKey(
+      String token,
+      String dirtyKey,
+      String reason,
+      long deadTimeMillis);
+
+  long replayDeadActivitySkuStockDirtyKey(
+      String dirtyKey);
+
+
 }

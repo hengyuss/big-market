@@ -1,11 +1,11 @@
 package com.hengyuss.domain.award.event;
 
 import com.hengyuss.types.event.BaseEvent;
+import com.hengyuss.types.event.EventIdGenerator;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.apache.commons.lang3.RandomStringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -21,7 +21,7 @@ public class SendAwardMessageEvent extends BaseEvent<SendAwardMessageEvent.SendA
     @Override
     public EventMessage<SendAwardMessage> buildEventMessage(SendAwardMessage data) {
         return EventMessage.<SendAwardMessage>builder()
-                .id(RandomStringUtils.randomNumeric(11))
+                .id(EventIdGenerator.nextId())
                 .timestamp(new Date())
                 .data(data)
                 .build();

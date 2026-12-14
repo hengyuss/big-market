@@ -3,3 +3,47 @@ spring:
     name: big-market-app
   profiles:
     active: dev
+
+app:
+  config:
+    stock-sync:
+      # 单次 Lua 最多认领/恢复的任务数，也是 Redis 与数据库之间的背压阀门
+      claim-batch-size: 200
+      recover-batch-size: 200
+      # 数据库每次批量回写的 SKU 数；不要随 Redis 批次同步放大
+      sync-chunk-size: 50
+      processing-lease-seconds: 30
+      # 连续吃满多轮才告警，避免偶发流量尖峰造成噪声
+      full-batch-warning-rounds: 3
+      # 单个 Redis 阶段超过该耗时就记录告警
+      slow-operation-threshold-ms: 10
+      # 协议状态快照不参与任务处理，低频扫描即可
+      stats-cron: "0/30 * * * * ?"
+      backlog-warning-threshold: 1000
+      cron: "0/1 * * * * ?"
+    award-stock-sync:
+      # 同一奖品的高频扣减会在 dirty set 中合并，批次大小按活跃奖品数控制
+      claim-batch-size: 200
+      recover-batch-size: 200
+      sync-chunk-size: 50
+      processing-lease-seconds: 30
+      stats-cron: "0/30 * * * * ?"
+      backlog-warning-threshold: 1000
+      cron: "0/1 * * * * ?"
+    mq-task:
+      # Confirm 最长等待 5 秒，租约需留出数据库与网络抖动余量
+      lease-seconds: 30
+      # 包含首次处理在内的最大认领次数
+      max-attempts: 3
+      # 发布失败后的指数退避：10s、20s、40s，上限 300s
+      retry-base-seconds: 10
+      retry-max-seconds: 300
+      # Publisher Confirm 成功后，按数量或时间批量完成 task，摊薄 autocommit 刷盘。
+      completion-batch-enabled: true
+      completion-batch-size: 50
+      completion-flush-interval-ms: 50
+      completion-buffer-capacity: 5000
+      # 数据库暂时不可用时避免以 50ms 周期持续重试。
+      completion-retry-delay-ms: 1000
+      # 停机时只做有界刷新，未完成任务最终由租约恢复。
+      completion-shutdown-timeout-ms: 3000

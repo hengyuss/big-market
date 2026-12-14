@@ -1,0 +1,77 @@
+version: "3.9"
+
+services:
+  big-market-perf:
+    image: big-market-app:perf-2c4g
+    container_name: big-market-perf
+    restart: "no"
+
+    # 使用宿主机网络，使容器内的127.0.0.1能够访问当前MySQL、
+    # RabbitMQ以及映射到16379端口的Redis。
+    network_mode: host
+
+    # 物理核0、1及其超线程兄弟。
+    cpuset: "0,1,8,9"
+
+    # 即使cpuset包含4个逻辑CPU，总CPU时间仍限制为2核。
+    cpus: "2.0"
+
+    # 4GiB硬限制，不允许额外使用Swap。
+    mem_limit: 4g
+    memswap_limit: 4g
+    pids_limit: 512
+
+    environment:
+      MYSQL_USERNAME:
+      MYSQL_PASSWORD:
+      RABBITMQ_ADDRESSES:
+      RABBITMQ_USERNAME:
+      RABBITMQ_PASSWORD:
+      TZ: Asia/Shanghai
+      SERVER_PORT: 8091
+      SPRING_PROFILES_ACTIVE: dev
+
+      APP_CONFIG_SEND_AWARD_CONSUMER_CONCURRENCY: "${SEND_AWARD_CONSUMER_CONCURRENCY:-2}"
+      # 阶段A默认关闭；实验时设置SEND_AWARD_BATCH_ENABLED=true。
+      APP_CONFIG_SEND_AWARD_BATCH_ENABLED: "${SEND_AWARD_BATCH_ENABLED:-false}"
+      APP_CONFIG_SEND_AWARD_BATCH_SIZE: "${SEND_AWARD_BATCH_SIZE:-5}"
+      APP_CONFIG_SEND_AWARD_BATCH_PREFETCH: "${SEND_AWARD_BATCH_PREFETCH:-5}"
+      APP_CONFIG_SEND_AWARD_BATCH_RECEIVE_TIMEOUT_MS: "${SEND_AWARD_BATCH_RECEIVE_TIMEOUT_MS:-20}"
+      APP_CONFIG_SEND_AWARD_TRANSACTION_BATCH_ENABLED: "${SEND_AWARD_TRANSACTION_BATCH_ENABLED:-false}"
+      # A/B 压测通过环境变量切换；同一镜像只改变 Confirm 后 task 完成策略。
+      APP_CONFIG_MQ_TASK_COMPLETION_BATCH_ENABLED: "${COMPLETION_BATCH_ENABLED:-true}"
+      # 静态策略配置本地缓存A/B；同一镜像仅切换此变量。
+      APP_CONFIG_STRATEGY_CONFIG_LOCAL_CACHE_ENABLED: "${STRATEGY_CONFIG_LOCAL_CACHE_ENABLED:-false}"
+
+      REDIS_HOST: 127.0.0.1
+      REDIS_PORT: 16379
+
+      JAVA_OPTS: >-
+        -Xms2g
+        -Xmx2g
+        -Xss512k
+        -XX:ActiveProcessorCount=2
+        -XX:+UseG1GC
+        -XX:MaxMetaspaceSize=384m
+        -XX:MaxDirectMemorySize=512m
+        -XX:+HeapDumpOnOutOfMemoryError
+        -XX:HeapDumpPath=/app/data/log
+        -XX:+ExitOnOutOfMemoryError
+        -Xlog:gc*:file=/app/data/log/gc.log:time,uptime,level,tags:filecount=5,filesize=20m
+        -XX:StartFlightRecording=filename=/app/data/log/c20-consumer2.jfr,settings=profile,duration=120s,dumponexit=true
+
+    volumes:
+      - ../../data/perf-app:/app/data
+
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+
+    stop_grace_period: 30s
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "3"

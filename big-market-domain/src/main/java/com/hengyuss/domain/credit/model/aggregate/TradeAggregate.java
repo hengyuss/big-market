@@ -1,6 +1,5 @@
 package com.hengyuss.domain.credit.model.aggregate;
 
-import com.hengyuss.domain.award.model.valobj.TaskStateVO;
 import com.hengyuss.domain.credit.event.CreditAdjustSuccessMessageEvent;
 import com.hengyuss.domain.credit.model.entity.CreditAccountEntity;
 import com.hengyuss.domain.credit.model.entity.CreditOrderEntity;
@@ -46,7 +45,6 @@ public class TradeAggregate {
     taskEntity.setTopic(topic);
     taskEntity.setMessageId(messageId);
     taskEntity.setMessage(message);
-    taskEntity.setState(TaskStateVO.create);
     return taskEntity;
   }
 

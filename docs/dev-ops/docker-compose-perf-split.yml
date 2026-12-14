@@ -1,0 +1,138 @@
+# 固定总资源2C4G的部署角色拆分实验：
+#   API    1.5C + 2.5GiB
+#   Worker 0.5C + 1.5GiB
+# 这不是微服务拆分；两个容器仍使用同一份代码、镜像、数据库和消息协议。
+services:
+  big-market-api-perf:
+    image: big-market-app:perf-2c4g
+    container_name: big-market-api-perf
+    restart: "no"
+    network_mode: host
+
+    # 只允许在物理核0、1及其超线程兄弟上调度，但CPU时间最多为1.5核。
+    cpuset: "0,1,8,9"
+    cpus: "${API_CPUS:-1.5}"
+
+    mem_limit: "${API_MEMORY:-2560m}"
+    memswap_limit: "${API_MEMORY:-2560m}"
+    pids_limit: 512
+
+    environment:
+      MYSQL_USERNAME:
+      MYSQL_PASSWORD:
+      RABBITMQ_ADDRESSES:
+      RABBITMQ_USERNAME:
+      RABBITMQ_PASSWORD:
+      TZ: Asia/Shanghai
+      SERVER_PORT: 8091
+      SPRING_PROFILES_ACTIVE: dev
+
+      # API负责HTTP、定时任务和其他消费者，不消费send_award。
+      APP_CONFIG_SEND_AWARD_CONSUMER_ENABLED: "false"
+      APP_CONFIG_NON_AWARD_CONSUMERS_ENABLED: "true"
+      APP_CONFIG_SCHEDULED_JOBS_ENABLED: "true"
+
+      REDIS_HOST: 127.0.0.1
+      REDIS_PORT: 16379
+
+      JAVA_OPTS: >-
+        -Xms${API_HEAP:-1536m}
+        -Xmx${API_HEAP:-1536m}
+        -Xss512k
+        -XX:ActiveProcessorCount=2
+        -XX:+UseG1GC
+        -XX:MaxMetaspaceSize=256m
+        -XX:MaxDirectMemorySize=256m
+        -XX:+HeapDumpOnOutOfMemoryError
+        -XX:HeapDumpPath=/app/data/log
+        -XX:+ExitOnOutOfMemoryError
+        -Xlog:gc*:file=/app/data/log/gc.log:time,uptime,level,tags:filecount=5,filesize=20m
+        -XX:StartFlightRecording=filename=/app/data/log/api-${PERF_RUN_LABEL:-split-c4}.jfr,settings=profile,duration=120s,dumponexit=true
+
+    volumes:
+      - ../../data/perf-api:/app/data
+
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+
+    stop_grace_period: 30s
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "3"
+
+  big-market-award-worker:
+    image: big-market-app:perf-2c4g
+    container_name: big-market-award-worker
+    restart: "no"
+    network_mode: host
+
+    # Worker固定在物理核6及其超线程兄弟14上。物理核2、3由MySQL使用，
+    # 物理核4由Redis使用，物理核5由RabbitMQ使用，不能只避开API而忽略依赖容器。
+    cpuset: "6,14"
+    cpus: "0.5"
+
+    mem_limit: 1536m
+    memswap_limit: 1536m
+    pids_limit: 256
+
+    environment:
+      MYSQL_USERNAME:
+      MYSQL_PASSWORD:
+      RABBITMQ_ADDRESSES:
+      RABBITMQ_USERNAME:
+      RABBITMQ_PASSWORD:
+      TZ: Asia/Shanghai
+      SPRING_PROFILES_ACTIVE: dev,worker
+      SPRING_MAIN_WEB_APPLICATION_TYPE: none
+
+      # Worker只消费send_award；并发4用于重叠逐消息COMMIT等待。
+      APP_CONFIG_SEND_AWARD_CONSUMER_ENABLED: "true"
+      APP_CONFIG_SEND_AWARD_CONSUMER_CONCURRENCY: "${SEND_AWARD_CONCURRENCY:-4}"
+      APP_CONFIG_SEND_AWARD_BATCH_ENABLED: "${SEND_AWARD_BATCH_ENABLED:-false}"
+      APP_CONFIG_SEND_AWARD_BATCH_SIZE: "${SEND_AWARD_BATCH_SIZE:-5}"
+      APP_CONFIG_SEND_AWARD_BATCH_PREFETCH: "${SEND_AWARD_BATCH_PREFETCH:-5}"
+      APP_CONFIG_SEND_AWARD_BATCH_RECEIVE_TIMEOUT_MS: "${SEND_AWARD_BATCH_RECEIVE_TIMEOUT_MS:-20}"
+      APP_CONFIG_SEND_AWARD_TRANSACTION_BATCH_ENABLED: "${SEND_AWARD_TRANSACTION_BATCH_ENABLED:-false}"
+      APP_CONFIG_NON_AWARD_CONSUMERS_ENABLED: "false"
+      APP_CONFIG_SCHEDULED_JOBS_ENABLED: "false"
+
+      REDIS_HOST: 127.0.0.1
+      REDIS_PORT: 16379
+
+      # Worker连接池大小由application-worker.yml以整数配置。自定义分库中间件
+      # 不能把Docker环境变量的字符串值直接反射为Hikari的int属性。
+
+      JAVA_OPTS: >-
+        -Xms768m
+        -Xmx768m
+        -Xss512k
+        -XX:ActiveProcessorCount=1
+        -XX:+UseG1GC
+        -XX:MaxMetaspaceSize=256m
+        -XX:MaxDirectMemorySize=192m
+        -XX:+HeapDumpOnOutOfMemoryError
+        -XX:HeapDumpPath=/app/data/log
+        -XX:+ExitOnOutOfMemoryError
+        -Xlog:gc*:file=/app/data/log/gc.log:time,uptime,level,tags:filecount=5,filesize=20m
+        -XX:StartFlightRecording=filename=/app/data/log/award-worker-${PERF_RUN_LABEL:-split-c4}.jfr,settings=profile,duration=120s,dumponexit=true
+
+    volumes:
+      - ../../data/perf-award-worker:/app/data
+
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+
+    stop_grace_period: 30s
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "3"

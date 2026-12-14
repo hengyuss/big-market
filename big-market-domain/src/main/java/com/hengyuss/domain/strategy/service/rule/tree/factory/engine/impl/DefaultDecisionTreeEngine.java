@@ -41,6 +41,13 @@ public class DefaultDecisionTreeEngine implements IDecisionTreeEngine {
             RuleLogicCheckTypeVO ruleLogicCheckType = strategyActionEntity.getRuleLogicCheckTypeVO();
             strategyAwardVO = strategyActionEntity.getStrategyAwardVO();
 
+            // 当前规则已经接管流程并给出最终奖品时，结果已经确定，无需继续匹配规则边。
+            // 只判断 TAKE_OVER 不够：例如次数锁接管后没有奖品结果，仍需进入兜底节点。
+            if (RuleLogicCheckTypeVO.TAKE_OVER.equals(ruleLogicCheckType)
+                    && null != strategyAwardVO) {
+                return strategyAwardVO;
+            }
+
             nextNodeKey = nextNodeKey(ruleLogicCheckType.getCode(), ruleTreeNode.getTreeNodeLineVoList());
             ruleTreeNode = ruleTreeNodeMap.get(nextNodeKey);
         }

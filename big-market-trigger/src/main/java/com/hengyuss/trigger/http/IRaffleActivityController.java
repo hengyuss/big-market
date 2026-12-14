@@ -113,14 +113,14 @@ public class IRaffleActivityController implements IRaffleActivityService {
     try {
       String userId = request.getUserId();
       Long activityId = request.getActivityId();
-      log.info("活动抽奖 userId: {}, activityId: {}", userId, activityId);
+      log.debug("活动抽奖 userId: {}, activityId: {}", userId, activityId);
       if (StringUtils.isEmpty(userId) || null == activityId) {
         throw new AppException(ResponseCode.ILLEGAL_PARAMETER.getCode(),
             ResponseCode.ILLEGAL_PARAMETER.getInfo());
       }
       UserRaffleOrderEntity orderEntity = raffleActivityPartakeService.createOrder(userId,
           activityId);
-      log.info("活动抽奖，创建订单，userId: {} , activityId: {}, orderId: {}", userId, activityId,
+      log.debug("活动抽奖，创建订单，userId: {} , activityId: {}, orderId: {}", userId, activityId,
           orderEntity.getOrderId());
 
       RaffleAwardEntity raffleAwardEntity = raffleStrategy.performRaffle(

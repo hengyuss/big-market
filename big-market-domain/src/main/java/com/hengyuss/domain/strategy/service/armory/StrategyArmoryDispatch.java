@@ -26,14 +26,18 @@ public class StrategyArmoryDispatch implements IStrategyArmory, IStrategyDispatc
 
     @Override
     public boolean assembleLotteryStrategy(Long strategyId) {
-        List<StrategyAwardEntity> strategyAwardEntityList = repository.queryStrategyAwardList(strategyId);
+        // 装配是静态策略配置的显式刷新入口。先失效本地缓存，避免继续使用旧配置。
+        repository.clearStrategyConfigCache();
+
+        List<StrategyAwardEntity> strategyAwardEntityList =
+                repository.queryStrategyAwardListWithLatestStock(strategyId);
         assembleLotteryStrategy(String.valueOf(strategyId), strategyAwardEntityList);
 
         // 完成库存组装
         for (StrategyAwardEntity strategyAwardEntity : strategyAwardEntityList) {
-            Integer awardCount = strategyAwardEntity.getAwardCount();
+            Integer awardCountSurplus = strategyAwardEntity.getAwardCountSurplus();
             Integer awardId = strategyAwardEntity.getAwardId();
-            cacheStrategyAwardCount(strategyId, awardId, awardCount);
+            cacheStrategyAwardCount(strategyId, awardId, awardCountSurplus);
         }
 
 
@@ -61,9 +65,9 @@ public class StrategyArmoryDispatch implements IStrategyArmory, IStrategyDispatc
         return assembleLotteryStrategy(strategyId);
     }
 
-    private void cacheStrategyAwardCount(Long strategyId, Integer awardId, Integer awardCount) {
+    private void cacheStrategyAwardCount(Long strategyId, Integer awardId, Integer awardCountSurplus) {
         String cacheKey = Constants.RedisKey.STRATEGY_AWARD_COUNT_KEY + strategyId + Constants.UNDERLINE + awardId;
-        repository.cacheStrategyAwardCount(cacheKey, awardCount.longValue());
+        repository.cacheStrategyAwardCount(cacheKey, awardCountSurplus.longValue());
     }
 
     public void assembleLotteryStrategy(String key, List<StrategyAwardEntity> strategyAwardEntityList) {
@@ -115,7 +119,7 @@ public class StrategyArmoryDispatch implements IStrategyArmory, IStrategyDispatc
     @Override
     public boolean substractionAwardStock(Long strategyId, Long awardId) {
         String cacheKey = Constants.RedisKey.STRATEGY_AWARD_COUNT_KEY + strategyId + Constants.UNDERLINE + awardId;
-        return repository.substractionAwardStock(cacheKey);
+        return repository.substractionAwardStock(strategyId, awardId, cacheKey);
     }
 
 

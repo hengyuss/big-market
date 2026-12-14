@@ -1,8 +1,8 @@
 package com.hengyuss.infrastructure.dao;
 
-import com.hengyuss.domain.strategy.model.entity.StrategyAwardEntity;
 import com.hengyuss.infrastructure.dao.po.StrategyAwardPO;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
 
@@ -14,7 +14,7 @@ public interface IStrategyAwardDao {
 
     String queryStrategyRuleModels(StrategyAwardPO po);
 
-    void updateStrategyAwardStock(StrategyAwardEntity entity);
-
     StrategyAwardPO queryStrategyAward(StrategyAwardPO strategyAwardReq);
+
+    int syncRedisStock(@Param("poList") List<StrategyAwardPO> poList);
 }

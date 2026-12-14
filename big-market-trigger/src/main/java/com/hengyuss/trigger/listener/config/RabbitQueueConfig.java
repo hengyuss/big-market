@@ -10,6 +10,19 @@ import org.springframework.context.annotation.Configuration;
 public class RabbitQueueConfig {
 
 
+  @Bean
+  public Queue sendAwardDeadLetterQueue(@Value("${spring.rabbitmq.topic.send_award_dlq}") String deadLetterQueue){
+    return QueueBuilder.durable(deadLetterQueue).build();
+  }
+
+  @Bean
+  public Queue sendAwardQueue(@Value("${spring.rabbitmq.topic.send_award}") String queueName, @Value("${spring.rabbitmq.topic.send_award_dlq}") String deadLetterQueue){
+    return QueueBuilder.durable(queueName)
+        .deadLetterExchange("")
+        .deadLetterRoutingKey(deadLetterQueue)
+        .build();
+  }
+
 
   @Bean
   public Queue sendRebateDeadLetterQueue(

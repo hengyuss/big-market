@@ -7,7 +7,7 @@ import com.hengyuss.domain.strategy.model.entity.StrategyAwardEntity;
 import com.hengyuss.domain.strategy.model.vo.RuleLogicCheckTypeVO;
 import com.hengyuss.domain.strategy.model.vo.RuleTreeVO;
 import com.hengyuss.domain.strategy.model.vo.RuleWeightVO;
-import com.hengyuss.domain.strategy.model.vo.StrategyAwardStockKeyVO;
+import com.hengyuss.domain.strategy.model.vo.StrategyAwardStockTaskStatsVO;
 import com.hengyuss.domain.strategy.model.vo.StrategyRuleModelVo;
 import com.hengyuss.domain.strategy.repository.IStrategyRepository;
 import com.hengyuss.domain.strategy.service.AbstractRaffleStrategy;
@@ -84,17 +84,68 @@ public class DefaultRaffleStrategy extends AbstractRaffleStrategy implements IRa
         return ruleActionEntity;
     }
 
-    @Override
-    public StrategyAwardStockKeyVO takeQueue() {
-        return repository.takeStockKeyVOFromQueue();
-    }
+  @Override
+  public List<String> claimDirtyKeys(int maxClaimCount, String token, long deadlineTimeMillis) {
+    return repository.claimAwardStockDirtyKeys(maxClaimCount, token, deadlineTimeMillis);
+  }
 
-    @Override
-    public void updateStrategyAwardStock(Long strategyId, Integer awardId) {
-        repository.updateStrategyAwardStock(strategyId, awardId);
-    }
+  @Override
+  public StrategyAwardStockTaskStatsVO queryTaskStats() {
+    return repository.queryAwardStockTaskStats();
+  }
 
-    @Override
+  @Override
+  public void syncRedisStock(List<String> dirtyKeys) {
+    repository.syncRedisAwardStock(dirtyKeys);
+  }
+
+  @Override
+  public long ackDirtyKeys(String token, List<String> dirtyKeys) {
+    return repository.ackAwardStockDirtyKeys(token, dirtyKeys);
+  }
+
+  @Override
+  public long recoverExpiredDirtyKeys(long currentTimeMillis, int recoverBatchSize) {
+    return repository.recoverExpiredAwardStockDirtyKeys(currentTimeMillis, recoverBatchSize);
+  }
+
+  @Override
+  public long rescheduleDirtyKeys(String token, List<String> dirtyKeys, long retryAtMillis) {
+    return repository.rescheduleAwardStockDirtyKeys(token, dirtyKeys, retryAtMillis);
+  }
+
+  @Override
+  public List<String> renewDirtyKeyLeases(
+      String token,
+      List<String> dirtyKeys,
+      long newDeadlineMillis) {
+    return repository.renewAwardStockDirtyKeyLeases(token, dirtyKeys, newDeadlineMillis);
+  }
+
+  @Override
+  public long incrementRetryCount(String token, String dirtyKey) {
+    return repository.incrementAwardStockRetryCount(token, dirtyKey);
+  }
+
+  @Override
+  public long deadLetterDirtyKey(
+      String token,
+      String dirtyKey,
+      String reason,
+      long deadTimeMillis) {
+    return repository.deadLetterAwardStockDirtyKey(
+        token,
+        dirtyKey,
+        reason,
+        deadTimeMillis);
+  }
+
+  @Override
+  public long replayDeadDirtyKey(String dirtyKey) {
+    return repository.replayDeadAwardStockDirtyKey(dirtyKey);
+  }
+
+  @Override
     public List<StrategyAwardEntity> queryRaffleStrategyAwardList(Long strategyId) {
         return repository.queryStrategyAwardList(strategyId);
     }

@@ -1,6 +1,7 @@
 package com.hengyuss.test.domain.activity;
 
 import com.hengyuss.domain.activity.model.entity.RaffleActivityShopCartEntity;
+import com.hengyuss.domain.activity.model.entity.UnpaidActivityOrderEntity;
 import com.hengyuss.domain.activity.service.IRaffleActivityCountQuotaService;
 import com.hengyuss.domain.activity.service.armory.IActivityArmory;
 import lombok.extern.slf4j.Slf4j;
@@ -32,8 +33,9 @@ public class RaffleOrderTest {
         activityShopCartEntity.setUserId("xiaofuge");
         activityShopCartEntity.setSku(9011L);
         activityShopCartEntity.setOutBusinessNo("700091009111");
-        String sku = raffleOrder.createRaffleActivityOrder(activityShopCartEntity);
-        log.info("测试结果：{}", sku);
+        UnpaidActivityOrderEntity order =
+            raffleOrder.createRaffleActivityOrder(activityShopCartEntity);
+        log.info("测试结果：{}", order);
     }
 
 }

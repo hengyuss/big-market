@@ -5,11 +5,13 @@ import com.hengyuss.domain.award.model.aggregate.UserAwardRecordAggregate;
 import com.hengyuss.domain.award.model.entity.DistributeAwardEntity;
 import com.hengyuss.domain.award.model.entity.TaskEntity;
 import com.hengyuss.domain.award.model.entity.UserAwardRecordEntity;
-import com.hengyuss.domain.award.model.valobj.TaskStateVO;
 import com.hengyuss.domain.award.repository.IAwardRepository;
 import com.hengyuss.domain.award.service.distribute.IDistributeAward;
 import com.hengyuss.types.event.BaseEvent;
 import com.hengyuss.types.exception.AppException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -45,8 +47,6 @@ public class AwardService implements IAwardService{
         taskEntity.setTopic(sendAwardMessageEvent.topic());
         taskEntity.setMessageId(sendAwardMessageEventMessage.getId());
         taskEntity.setMessage(sendAwardMessageEventMessage);
-        taskEntity.setState(TaskStateVO.create);
-
         UserAwardRecordAggregate userAwardRecordAggregate = UserAwardRecordAggregate.builder()
                 .taskEntity(taskEntity)
                 .userAwardRecordEntity(userAwardRecordEntity)
@@ -59,17 +59,43 @@ public class AwardService implements IAwardService{
 
   @Override
   public void distributeAward(DistributeAwardEntity distributeAwardEntity) {
+    resolveDistributeAward(distributeAwardEntity).giveOutPrizes(distributeAwardEntity);
+  }
+
+  @Override
+  public void distributeAwardBatch(
+      List<DistributeAwardEntity> distributeAwardEntities) {
+    Map<IDistributeAward, List<DistributeAwardEntity>> entitiesByDistributor =
+        new LinkedHashMap<>();
+
+    for (DistributeAwardEntity distributeAwardEntity : distributeAwardEntities) {
+      IDistributeAward distributeAward = resolveDistributeAward(distributeAwardEntity);
+      entitiesByDistributor
+          .computeIfAbsent(distributeAward, key -> new ArrayList<>())
+          .add(distributeAwardEntity);
+    }
+
+    for (Map.Entry<IDistributeAward, List<DistributeAwardEntity>> entry
+        : entitiesByDistributor.entrySet()) {
+      entry.getKey().giveOutPrizesBatch(entry.getValue());
+    }
+  }
+
+  private IDistributeAward resolveDistributeAward(
+      DistributeAwardEntity distributeAwardEntity) {
     String awardKey = awardRepository.queryAwardKey(distributeAwardEntity.getAwardId());
-    if (null == awardKey){
-      log.error("分发奖品不存在 awardKey: {}", awardKey);
-      return;
+    if (null == awardKey) {
+      throw new AppException(
+          "AWARD_KEY_NOT_FOUND",
+          "奖品发放配置不存在，awardId: "
+              + distributeAwardEntity.getAwardId());
     }
     IDistributeAward distributeAward = awardDistributeAwardMap.get(awardKey);
-    if (null == distributeAward){
-      log.error("分发奖品对应服务不存在, awardKey: {}", awardKey);
-      // throw new AppException("分发奖品对应服务 awardKey: " + awardKey + "不存在");
-      return;
+    if (null == distributeAward) {
+      throw new AppException(
+          "AWARD_DISTRIBUTE_SERVICE_NOT_FOUND",
+          "奖品发放服务不存在，awardKey: " + awardKey);
     }
-    distributeAward.giveOutPrizes(distributeAwardEntity);
+    return distributeAward;
   }
 }

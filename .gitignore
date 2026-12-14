@@ -38,4 +38,15 @@ build/
 ### Mac OS ###
 .DS_Store
 
-big-market-app/data
+# Local credentials. Commit only the example file.
+.env
+.env.*
+!.env.example
+
+# Runtime logs, JVM recordings and generated diagnostics.
+/big-market-app/data/
+/data/log/
+/data/perf-*/log/
+*.log
+*.log.*
+*.jfr

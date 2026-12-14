@@ -1,0 +1,18 @@
+services:
+  big-market-perf:
+    environment:
+      # JVM 结项诊断专用覆盖：保持资源、堆和GC算法不变，只增加JFR。
+      # 大数据覆盖文件会整体替换JAVA_OPTS，因此这里需要完整重复基线参数。
+      JAVA_OPTS: >-
+        -Xms2g
+        -Xmx2g
+        -Xss512k
+        -XX:ActiveProcessorCount=2
+        -XX:+UseG1GC
+        -XX:MaxMetaspaceSize=384m
+        -XX:MaxDirectMemorySize=512m
+        -XX:+HeapDumpOnOutOfMemoryError
+        -XX:HeapDumpPath=/app/data/log
+        -XX:+ExitOnOutOfMemoryError
+        -Xlog:gc*:file=/app/data/log/gc.log:time,uptime,level,tags:filecount=5,filesize=20m
+        -XX:StartFlightRecording=filename=/app/data/log/${JFR_FILE:-jvm-final-diagnostic.jfr},settings=profile,duration=${JFR_DURATION:-900s},dumponexit=true

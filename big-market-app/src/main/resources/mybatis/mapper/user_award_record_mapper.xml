@@ -31,10 +31,14 @@
         where id = #{id}
     </select>
 
-    <select id="queryByOrderId" resultMap="dataMap">
+    <select id="queryByOrderId"
+            parameterType="com.hengyuss.infrastructure.dao.po.UserAwardRecordPO"
+            resultMap="dataMap">
         select <include refid="baseColumnList"/>
         from user_award_record
-        where order_id = #{orderId}
+        where user_id = #{userId}
+          and order_id = #{orderId}
+        limit 1
     </select>
 
     <insert id="insert" parameterType="com.hengyuss.infrastructure.dao.po.UserAwardRecordPO"

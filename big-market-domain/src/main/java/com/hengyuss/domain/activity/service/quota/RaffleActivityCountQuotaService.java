@@ -2,6 +2,7 @@ package com.hengyuss.domain.activity.service.quota;
 
 import com.hengyuss.domain.activity.model.aggregate.CreateQuotaOrderAggregate;
 import com.hengyuss.domain.activity.model.entity.*;
+import com.hengyuss.domain.activity.model.valobj.ActivitySkuStockTaskStatsVO;
 import com.hengyuss.domain.activity.model.valobj.OrderStateVO;
 import com.hengyuss.domain.activity.repository.IRaffleActivityRepository;
 import com.hengyuss.domain.activity.service.IRaffleActivitySkuStock;
@@ -60,6 +61,11 @@ public class RaffleActivityCountQuotaService extends AbstractRaffleActivityCount
   }
 
   @Override
+  public ActivitySkuStockTaskStatsVO queryTaskStats() {
+    return activityRepository.queryActivitySkuStockTaskStats();
+  }
+
+  @Override
   public void syncRedisSkuStock(List<String> dirtyKeys) {
     activityRepository.syncActivitySkuStock(dirtyKeys);
   }
@@ -73,6 +79,43 @@ public class RaffleActivityCountQuotaService extends AbstractRaffleActivityCount
   public long recoverExpiredDirtyKeys(long currentTimeMillis, int maxRecoverCount) {
     return activityRepository.recoverExpiredActivitySkuStockDirtyKeys(currentTimeMillis,
         maxRecoverCount);
+  }
+
+  @Override
+  public long rescheduleDirtyKeys(String token, List<String> dirtyKeys, long retryTimeMillis) {
+      return activityRepository.rescheduleActivitySkuStockDirtyKeys(token, dirtyKeys, retryTimeMillis);
+  }
+
+  @Override
+  public List<String> renewDirtyKeyLeases(String token, List<String> dirtyKeys,
+      long retryTimeMillis) {
+      return activityRepository.renewDirtyKeyLeases(token, dirtyKeys, retryTimeMillis);
+  }
+
+  @Override
+  public long incrementRetryCount(String token, String dirtyKey) {
+    return activityRepository.incrementActivitySkuStockRetryCount(
+        token,
+        dirtyKey);
+  }
+
+  @Override
+  public long deadLetterDirtyKey(
+      String token,
+      String dirtyKey,
+      String reason,
+      long deadTimeMillis) {
+
+    return activityRepository.deadLetterActivitySkuStockDirtyKey(
+        token,
+        dirtyKey,
+        reason,
+        deadTimeMillis);
+  }
+
+  @Override
+  public long replayDeadDirtyKey(String dirtyKey) {
+    return activityRepository.replayDeadActivitySkuStockDirtyKey(dirtyKey);
   }
 
   @Override

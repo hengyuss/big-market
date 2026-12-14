@@ -13,12 +13,46 @@ app:
     api-version: v1
     # 跨域，开发阶段可以设置为 * 不限制
     cross-origin: '*'
+    # 库存死信人工重放管理接口；生产环境必须配合网关鉴权后再显式开启
+    stock-admin-enabled: true
+    # 发奖消费者故障注入延迟，默认关闭；压测复现时可临时改为 3000
+    send-award-simulated-delay-ms: 0
+    # 正常消费不逐条输出INFO，超过阈值时记录WARN
+    send-award-slow-threshold-ms: 100
+    # Publisher Confirm 实验探针；验证结束后关闭
+    publisher-confirm-probe-enabled: false
+    # 数据库连接池争用实验探针；仅在本地实验期间开启
+    db-pool-probe-enabled: false
+    # 静态策略/规则树本地只读缓存；默认关闭，压测通过环境变量做同镜像A/B
+    strategy-config-local-cache-enabled: false
+    send-award-consumer-enabled: true
+    send-award-consumer-concurrency: 2
+    # 阶段A批量监听开关；关闭时继续使用原单条监听器
+    send-award-batch-enabled: false
+    # 单个消费者一次交给监听方法的最大消息数
+    send-award-batch-size: 5
+    # 必须不小于batch-size；4个消费者时最多约20条消息处于未确认状态
+    send-award-batch-prefetch: 5
+    # 低流量时不必无限等待凑满5条
+    send-award-batch-receive-timeout-ms: 20
+    # 阶段B开关；开启后同一数据库内的消息共享一个本地事务
+    send-award-transaction-batch-enabled: false
+    # 批量监听器采用逐条业务重试，避免整批重试和整批进入DLQ
+    send-award-retry-max-attempts: 3
+    send-award-retry-interval-ms: 1000
+    non-award-consumers-enabled: true
+    scheduled-jobs-enabled: true
 
 spring:
+  task:
+    scheduling:
+      pool:
+        size: 4
+      thread-name-prefix: scheduling-
   rabbitmq:
-    addresses: 127.0.0.1
+    addresses: ${RABBITMQ_ADDRESSES:127.0.0.1}
     port: 5672
-    username: admin
+    username: ${RABBITMQ_USERNAME:guest}
     password: ${RABBITMQ_PASSWORD}
     listener:
       simple:
@@ -31,9 +65,14 @@ spring:
     topic:
       activity_sku_stock_zero: activity_sku_stock_zero
       send_award: send_award
+      send_award_dlq: send_award_dlq
       send_rebate: send_rebate
       send_rebate_dlq: send_rebate_dlq
       credit_adjust_success: credit_adjust_success
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
 
 # 线程池配置
 thread:
@@ -49,7 +88,7 @@ thread:
 # 数据库配置；启动时配置数据库资源信息
 #spring:
 #  datasource:
-#    username: root
+#    username: ${MYSQL_USERNAME:root}
 #    password: ${MYSQL_PASSWORD}
 #    url: jdbc:mysql://127.0.0.1:3306/big_market?useUnicode=true&characterEncoding=utf8&autoReconnect=true&zeroDateTimeBehavior=convertToNull&serverTimezone=UTC&useSSL=true
 #    driver-class-name: com.mysql.cj.jdbc.Driver
@@ -76,47 +115,50 @@ mini-db-router:
       db00:
         driver-class-name: com.mysql.cj.jdbc.Driver
         url: jdbc:mysql://127.0.0.1:3306/big_market?useUnicode=true&characterEncoding=utf8&autoReconnect=true&zeroDateTimeBehavior=convertToNull&serverTimezone=UTC&useSSL=true
-        username: root
+        username: ${MYSQL_USERNAME:root}
         password: ${MYSQL_PASSWORD}
         type-class-name: com.zaxxer.hikari.HikariDataSource
         pool:
-          pool-name: Retail_HikariCP
+          pool-name: BigMarket-db00
           minimum-idle: 15 #最小空闲连接数量
           idle-timeout: 180000 #空闲连接存活最大时间，默认600000（10分钟）
           maximum-pool-size: 25 #连接池最大连接数，默认是10
           auto-commit: true  #此属性控制从池返回的连接的默认自动提交行为,默认值：true
           max-lifetime: 1800000 #此属性控制池中连接的最长生命周期，值0表示无限生命周期，默认1800000即30分钟
-          connection-timeout: 30000 #数据库连接超时时间,默认30秒，即30000
+          # 等待从连接池借连接的最长时间；池耗尽时快速失败，避免长期占用请求线程
+          connection-timeout: 3000
           connection-test-query: SELECT 1
       db01:
         driver-class-name: com.mysql.cj.jdbc.Driver
         url: jdbc:mysql://127.0.0.1:3306/big_market_01?useUnicode=true&characterEncoding=utf8&autoReconnect=true&zeroDateTimeBehavior=convertToNull&serverTimezone=UTC&useSSL=true
-        username: root
+        username: ${MYSQL_USERNAME:root}
         password: ${MYSQL_PASSWORD}
         type-class-name: com.zaxxer.hikari.HikariDataSource
         pool:
-          pool-name: Retail_HikariCP
+          pool-name: BigMarket-db01
           minimum-idle: 15 #最小空闲连接数量
           idle-timeout: 180000 #空闲连接存活最大时间，默认600000（10分钟）
           maximum-pool-size: 25 #连接池最大连接数，默认是10
           auto-commit: true  #此属性控制从池返回的连接的默认自动提交行为,默认值：true
           max-lifetime: 1800000 #此属性控制池中连接的最长生命周期，值0表示无限生命周期，默认1800000即30分钟
-          connection-timeout: 30000 #数据库连接超时时间,默认30秒，即30000
+          # 等待从连接池借连接的最长时间；不是 SQL 执行超时
+          connection-timeout: 3000
           connection-test-query: SELECT 1
       db02:
         driver-class-name: com.mysql.cj.jdbc.Driver
         url: jdbc:mysql://127.0.0.1:3306/big_market_02?useUnicode=true&characterEncoding=utf8&autoReconnect=true&zeroDateTimeBehavior=convertToNull&serverTimezone=UTC&useSSL=true
-        username: root
+        username: ${MYSQL_USERNAME:root}
         password: ${MYSQL_PASSWORD}
         type-class-name: com.zaxxer.hikari.HikariDataSource
         pool:
-          pool-name: Retail_HikariCP
+          pool-name: BigMarket-db02
           minimum-idle: 15 #最小空闲连接数量
           idle-timeout: 180000 #空闲连接存活最大时间，默认600000（10分钟）
           maximum-pool-size: 25 #连接池最大连接数，默认是10
           auto-commit: true  #此属性控制从池返回的连接的默认自动提交行为,默认值：true
           max-lifetime: 1800000 #此属性控制池中连接的最长生命周期，值0表示无限生命周期，默认1800000即30分钟
-          connection-timeout: 30000 #数据库连接超时时间,默认30秒，即30000
+          # 各分片保持相同的连接获取超时，避免故障表现不一致
+          connection-timeout: 3000
           connection-test-query: SELECT 1
 
 
@@ -130,8 +172,9 @@ mybatis:
 redis:
   sdk:
     config:
-      host: 127.0.0.1
-      port: 6379
+      # big-market 使用独立 Redis；紧急回退时可通过 REDIS_PORT=6379 覆盖
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:16379}
       pool-size: 10
       min-idle-size: 5
       idle-timeout: 30000
@@ -145,4 +188,6 @@ redis:
 logging:
   level:
     root: info
+    com.zaxxer.hikari.pool.HikariPool: debug
+    com.hengyuss.trigger.listener.SendAwardCustomer: warn
   config: classpath:logback-spring.xml
