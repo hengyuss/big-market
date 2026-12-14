@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hengyuss.infrastructure.dao.IRuleTreeNodeDao">
+
+    <resultMap id="dataMap" type="com.hengyuss.infrastructure.dao.po.RuleTreeNodePO">
+        <id column="id" property="id"></id>
+        <result column="tree_id" property="treeId"></result>
+        <result column="rule_key" property="ruleKey"></result>
+        <result column="rule_value" property="ruleValue"></result>
+        <result column="rule_desc" property="ruleDesc"></result>
+        <result column="create_time" property="createTime"></result>
+        <result column="update_time" property="updateTime"></result>
+    </resultMap>
+    <select id="queryRuleNodeByTreeId" resultMap="dataMap">
+        select *
+        from rule_tree_node
+        where tree_id = #{treeId}
+    </select>
+  <select id="queryRuleLocks" resultMap="dataMap">
+    select tree_id, rule_value
+    from rule_tree_node
+    where rule_key = 'rule_lock' and tree_id in
+    <foreach item="treeId" index="index" collection="array" open="(" separator="," close=")">
+      #{treeId}
+    </foreach>
+  </select>
+</mapper>

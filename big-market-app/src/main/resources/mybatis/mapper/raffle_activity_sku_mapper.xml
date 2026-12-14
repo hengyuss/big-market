@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hengyuss.infrastructure.dao.IRaffleActivitySkuDao">
+
+    <resultMap id="dataMap" type="com.hengyuss.infrastructure.dao.po.RaffleActivitySkuPO">
+        <id column="id" property="id"/>
+        <result column="sku" property="sku"/>
+        <result column="activity_id" property="activityId"/>
+        <result column="activity_count_id" property="activityCountId"/>
+        <result column="stock_count" property="stockCount"/>
+        <result column="stock_count_surplus" property="stockCountSurplus"/>
+        <result column="product_amount" property="productAmount"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="baseColumnList">
+        id, sku, activity_id, activity_count_id, stock_count, stock_count_surplus, product_amount, create_time, update_time
+    </sql>
+
+    <update id="asyncActivitySkuStock" timeout="5">
+        UPDATE raffle_activity_sku
+        SET stock_count_surplus = CASE
+        <foreach collection="poList" item="item">
+            WHEN activity_id = #{item.activityId} AND sku = #{item.sku}
+            THEN LEAST(stock_count_surplus, #{item.stockCount})
+        </foreach>
+        ELSE stock_count_surplus
+        END,
+        update_time = NOW()
+        WHERE (activity_id, sku) IN
+        <foreach collection="poList" item="item" open="(" separator="," close=")">
+            (#{item.activityId}, #{item.sku})
+        </foreach>
+    </update>
+
+    <select id="queryByPrimaryId" resultMap="dataMap">
+        select <include refid="baseColumnList"/>
+        from raffle_activity_sku
+        where id = #{id}
+    </select>
+
+    <select id="queryBySku" resultMap="dataMap">
+        select <include refid="baseColumnList"/>
+        from raffle_activity_sku
+        where sku = #{sku}
+    </select>
+    <select id="queryActivitySkuListByActivityId" parameterType="java.lang.Long" resultMap="dataMap">
+        select sku, activity_id, activity_count_id, stock_count, stock_count_surplus, product_amount
+        from raffle_activity_sku
+        where activity_id = #{activityId}
+    </select>
+
+    <insert id="insert" parameterType="com.hengyuss.infrastructure.dao.po.RaffleActivitySkuPO"
+            useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        insert into raffle_activity_sku (sku, activity_id, activity_count_id, stock_count, stock_count_surplus, product_amount)
+        values (#{sku}, #{activityId}, #{activityCountId}, #{stockCount}, #{stockCountSurplus}, #{productAmount})
+    </insert>
+
+</mapper>

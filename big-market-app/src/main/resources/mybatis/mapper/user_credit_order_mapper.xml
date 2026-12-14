@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hengyuss.infrastructure.dao.IUserCreditOrderDao">
+
+    <resultMap id="dataMap" type="com.hengyuss.infrastructure.dao.po.UserCreditOrderPO">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="order_id" property="orderId"/>
+        <result column="trade_name" property="tradeName"/>
+        <result column="trade_type" property="tradeType"/>
+        <result column="trade_amount" property="tradeAmount"/>
+        <result column="out_business_no" property="outBusinessNo"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="baseColumnList">
+        id, user_id, order_id, trade_name, trade_type, trade_amount,
+        out_business_no, create_time, update_time
+    </sql>
+
+    <insert id="insert" parameterType="com.hengyuss.infrastructure.dao.po.UserCreditOrderPO"
+            useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        insert into user_credit_order
+            (user_id, order_id, trade_name, trade_type, trade_amount, out_business_no)
+        values
+            (#{userId}, #{orderId}, #{tradeName}, #{tradeType}, #{tradeAmount}, #{outBusinessNo})
+    </insert>
+
+    <select id="queryByOrderId"
+            parameterType="com.hengyuss.infrastructure.dao.po.UserCreditOrderPO"
+            resultMap="dataMap">
+        select <include refid="baseColumnList"/>
+        from user_credit_order
+        where user_id = #{userId}
+          and order_id = #{orderId}
+        limit 1
+    </select>
+
+    <select id="queryByOutBusinessNo"
+            parameterType="com.hengyuss.infrastructure.dao.po.UserCreditOrderPO"
+            resultMap="dataMap">
+        select <include refid="baseColumnList"/>
+        from user_credit_order
+        where user_id = #{userId}
+          and out_business_no = #{outBusinessNo}
+        limit 1
+    </select>
+
+</mapper>

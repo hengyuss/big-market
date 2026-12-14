@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hengyuss.infrastructure.dao.ITaskDao">
+
+    <resultMap id="dataMap" type="com.hengyuss.infrastructure.dao.po.TaskPO">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="topic" property="topic"/>
+        <result column="message_id" property="messageId"/>
+        <result column="message" property="message"/>
+        <result column="state" property="state"/>
+        <result column="owner_token" property="ownerToken"/>
+        <result column="lease_until" property="leaseUntil"/>
+        <result column="attempt_count" property="attemptCount"/>
+        <result column="next_retry_time" property="nextRetryTime"/>
+        <result column="last_error" property="lastError"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="baseColumnList">
+        id, user_id, topic, message_id, message, state,
+        owner_token, lease_until, attempt_count, next_retry_time, last_error,
+        create_time, update_time
+    </sql>
+
+    <select id="queryByPrimaryId" resultMap="dataMap">
+        select <include refid="baseColumnList"/>
+        from task
+        where id = #{id}
+    </select>
+
+    <insert id="insertClaimedTask"
+            parameterType="com.hengyuss.infrastructure.dao.po.TaskPO"
+            useGeneratedKeys="true"
+            keyProperty="task.id"
+            keyColumn="id">
+        insert into task(
+            user_id, topic, message_id, message, state,
+            owner_token, lease_until, attempt_count,
+            create_time, update_time
+        )
+        values (
+            #{task.userId}, #{task.topic}, #{task.messageId}, #{task.message},
+            #{task.state}, #{task.ownerToken},
+            timestampadd(second, #{leaseSeconds}, current_timestamp(3)),
+            #{task.attemptCount}, current_timestamp(3), current_timestamp(3)
+        )
+    </insert>
+
+    <select id="queryNoSendMessageTaskList" resultMap="dataMap">
+        select <include refid="baseColumnList"/>
+        from task
+        where (
+            state = 'fail'
+            and next_retry_time &lt;= current_timestamp(3)
+        ) or (
+            state = 'processing'
+            and lease_until &lt; current_timestamp(3)
+        )
+        order by id
+        limit 10
+    </select>
+
+    <update id="claimTask">
+        update task
+        set state = 'processing',
+            owner_token = #{task.ownerToken},
+            lease_until = timestampadd(second, #{leaseSeconds}, current_timestamp(3)),
+            attempt_count = attempt_count + 1,
+            update_time = current_timestamp(3)
+        where id = #{task.id}
+          and user_id = #{task.userId}
+          and attempt_count &lt; #{maxAttempts}
+          and (
+              (
+                  state = 'fail'
+                  and next_retry_time &lt;= current_timestamp(3)
+              ) or (
+                  state = 'processing'
+                  and lease_until &lt; current_timestamp(3)
+              )
+          )
+    </update>
+
+    <update id="completeClaimedTask">
+        update task
+        set state = 'completed',
+            owner_token = null,
+            lease_until = null,
+            last_error = null,
+            update_time = current_timestamp(3)
+        where id = #{id}
+          and user_id = #{userId}
+          and state = 'processing'
+          and owner_token = #{ownerToken}
+    </update>
+
+    <update id="completeClaimedTasks">
+        update task
+        set state = 'completed',
+            owner_token = null,
+            lease_until = null,
+            last_error = null,
+            update_time = current_timestamp(3)
+        where state = 'processing'
+          and (
+            <foreach collection="tasks" item="task" separator=" or ">
+                (
+                    id = #{task.id}
+                    and user_id = #{task.userId}
+                    and owner_token = #{task.ownerToken}
+                )
+            </foreach>
+          )
+    </update>
+
+    <update id="failClaimedTask">
+        update task
+        set state = case
+                when attempt_count &gt;= #{maxAttempts} then 'dead'
+                else 'fail'
+            end,
+            owner_token = null,
+            lease_until = null,
+            next_retry_time = timestampadd(
+                second,
+                #{retryDelaySeconds},
+                current_timestamp(3)
+            ),
+            last_error = left(#{task.lastError}, 512),
+            update_time = current_timestamp(3)
+        where id = #{task.id}
+          and user_id = #{task.userId}
+          and state = 'processing'
+          and owner_token = #{task.ownerToken}
+    </update>
+
+    <select id="queryExpiredExhaustedTaskIdList"
+            resultType="java.lang.Long">
+        select id
+        from task
+        where state = 'processing'
+          and lease_until &lt; current_timestamp(3)
+          and attempt_count &gt;= #{maxAttempts}
+        order by lease_until, id
+        limit #{limit}
+    </select>
+
+    <update id="markExpiredExhaustedTaskDead">
+        update task
+        set state = 'dead',
+            owner_token = null,
+            lease_until = null,
+            last_error = left(#{lastError}, 512),
+            update_time = current_timestamp(3)
+        where id = #{id}
+          and state = 'processing'
+          and lease_until &lt; current_timestamp(3)
+          and attempt_count &gt;= #{maxAttempts}
+    </update>
+
+</mapper>

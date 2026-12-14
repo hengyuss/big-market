@@ -1,0 +1,18 @@
+# 发奖Worker专用覆盖项。
+# 自定义分库中间件通过Map和反射设置Hikari属性，数值必须保持为YAML整数；
+# 不能使用值恒为字符串的Docker环境变量覆盖minimumIdle/maximumPoolSize。
+mini-db-router:
+  jdbc:
+    datasource:
+      db00:
+        pool:
+          minimum-idle: 2
+          maximum-pool-size: 8
+      db01:
+        pool:
+          minimum-idle: 2
+          maximum-pool-size: 8
+      db02:
+        pool:
+          minimum-idle: 2
+          maximum-pool-size: 8

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hengyuss.infrastructure.dao.IUserCreditAccountDao">
+
+    <resultMap id="dataMap" type="com.hengyuss.infrastructure.dao.po.UserCreditAccountPO">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="total_amount" property="totalAmount"/>
+        <result column="available_amount" property="availableAmount"/>
+        <result column="account_status" property="accountStatus"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="baseColumnList">
+        id, user_id, total_amount, available_amount, account_status, create_time, update_time
+    </sql>
+
+    <select id="queryByUserId"
+            parameterType="com.hengyuss.infrastructure.dao.po.UserCreditAccountPO"
+            resultMap="dataMap">
+        select <include refid="baseColumnList"/>
+        from user_credit_account
+        where user_id = #{userId}
+        limit 1
+    </select>
+
+  <select id="queryUserCreditAccount" parameterType="com.hengyuss.infrastructure.dao.po.UserCreditAccountPO" resultMap="dataMap">
+    select user_id, total_amount, available_amount, account_status from user_credit_account
+    where user_id = #{userId}
+  </select>
+
+  <insert id="insert" parameterType="com.hengyuss.infrastructure.dao.po.UserCreditAccountPO"
+            useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        insert into user_credit_account
+            (user_id, total_amount, available_amount, account_status)
+        values
+            (#{userId}, #{totalAmount}, #{availableAmount}, #{accountStatus})
+    </insert>
+
+    <update id="updateAddAmount" parameterType="com.hengyuss.infrastructure.dao.po.UserCreditAccountPO">
+        update user_credit_account
+        set total_amount = total_amount + #{totalAmount},
+            available_amount = available_amount + #{availableAmount},
+            update_time = now()
+        where user_id = #{userId}
+    </update>
+
+</mapper>

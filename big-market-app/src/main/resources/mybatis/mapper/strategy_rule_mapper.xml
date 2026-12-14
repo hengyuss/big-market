@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hengyuss.infrastructure.dao.IStrategyRuleDao">
+
+    <resultMap id="dataMap" type="com.hengyuss.infrastructure.dao.po.StrategyRulePO">
+        <id column="id" property="id"/>
+        <result column="strategy_id" property="strategyId"/>
+        <result column="award_id" property="awardId"/>
+        <result column="rule_type" property="ruleType"/>
+        <result column="rule_model" property="ruleModel"/>
+        <result column="rule_value" property="ruleValue"/>
+        <result column="rule_desc" property="ruleDesc"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <select id="queryByPrimaryId" parameterType="java.lang.Long" resultMap="dataMap">
+        select *
+        from strategy_rule
+        where id = #{id}
+    </select>
+    <select id="queryByStrategyIdAndRuleModel"  resultMap="dataMap">
+        select *
+        from strategy_rule
+        where strategy_id = #{strategyId}
+        AND rule_model = #{ruleModel}
+    </select>
+
+    <select id="queryStrategyRuleValue" resultType="java.lang.String">
+        select rule_value
+        from strategy_rule
+        where strategy_id = #{strategyId}
+        AND rule_model = #{ruleModel}
+        <if test="awardId != null">
+            AND award_id = #{awardId}
+        </if>
+    </select>
+
+  <select id="queryStrategyRuleValueByPO" parameterType="com.hengyuss.infrastructure.dao.po.StrategyRulePO" resultType="java.lang.String">
+    select rule_value from strategy_rule
+    where strategy_id = #{strategyId} and rule_model = #{ruleModel}
+    <if test="awardId != null">
+      and award_id = #{awardId}
+    </if>
+  </select>
+
+
+</mapper>

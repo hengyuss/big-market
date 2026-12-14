@@ -1,0 +1,28 @@
+package com.hengyuss.domain.rebate.model.entity;
+
+import com.hengyuss.domain.rebate.event.SendRebateMessageEvent;
+import com.hengyuss.types.event.BaseEvent;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+/**
+ * @description 任务实体对象
+ * @create 2024-04-06 09:38
+ */
+@Data
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
+public class TaskEntity {
+
+    /** 活动ID */
+    private String userId;
+    /** 消息主题 */
+    private String topic;
+    /** 消息编号 */
+    private String messageId;
+    /** 消息主体 */
+    private BaseEvent.EventMessage<SendRebateMessageEvent.RebateMessage> message;
+}
