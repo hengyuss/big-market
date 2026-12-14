@@ -33,7 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
     havingValue = "true")
 public class DbPoolContentionProbeController {
 
-    private static final String PROBE_USER_ID = "xiaofuge";
+    private static final String PROBE_USER_ID = "user003";
 
     @Resource
     private IDBRouterStrategy dbRouter;

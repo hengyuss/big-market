@@ -30,7 +30,7 @@ public class RaffleOrderTest {
     @Test
     public void test_createRaffleActivityOrder() {
         RaffleActivityShopCartEntity activityShopCartEntity = new RaffleActivityShopCartEntity();
-        activityShopCartEntity.setUserId("xiaofuge");
+        activityShopCartEntity.setUserId("demo0001");
         activityShopCartEntity.setSku(9011L);
         activityShopCartEntity.setOutBusinessNo("700091009111");
         UnpaidActivityOrderEntity order =

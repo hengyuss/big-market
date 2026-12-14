@@ -3,7 +3,6 @@ package com.hengyuss.domain.strategy.model.entity;
 import lombok.Data;
 
 /**
- * @author Fuzhengwei bugstack.cn @小傅哥
  * @description 规则物料实体对象，用于过滤规则的必要参数信息。
  * @create 2024-01-06 09:56
  */
